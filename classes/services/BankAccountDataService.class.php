@@ -395,6 +395,13 @@ class BankAccountDataService {
 	 * @param string $subject
 	 * @return string
 	 */
+	/**
+	 * CM23 Task 1208: public access to the finance group of a booking subject (CPU budget pots).
+	 */
+	public static function getFinanceGroupOfSubject($subject) {
+		return self::classifyFinanceSubject((string) $subject);
+	}
+
 	private static function classifyFinanceSubject($subject) {
 		$exactGroups = array(
 			'transfers' => array(

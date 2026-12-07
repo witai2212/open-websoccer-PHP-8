@@ -1,12 +1,17 @@
 <?php
 // CM23 | 2026-09-06 | Revision 1 | Task 1011 follow-up
 // CM23 | 2026-10-11 | Revision 2 | Task 1102: cron only (security token), run lock instead of session gating
+// CM23 | 2026-12-07 | Revision 3 | Datei-Log: generated/logs/reload_content_JJJJ-MM-TT.log (CronLogService)
 //
 // Cron URL: .../webservices/reload_content.php?sectoken=<webjobexecution_key>&session=1
 
 define('BASE_FOLDER', __DIR__ .'/..');
 include(BASE_FOLDER . '/admin/config/global.inc.php');
 include(BASE_FOLDER . '/generated/config.inc.php');
+
+// CM23 Revision 3: gesamte Ausgabe + Fehler mit Stacktrace + Abbrueche in eine Logdatei (Token wird maskiert).
+CronLogService::start('reload_content', $website);
+CronLogService::captureOutput();
 
 if (!defined('JOBS_CONFIG_FILE')) {
     define('JOBS_CONFIG_FILE', BASE_FOLDER . '/admin/config/jobs.xml');
@@ -37,6 +42,14 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
     if (!$reloadLockRow || (int) $reloadLockRow['acquired'] !== 1) {
         echo date('H:i:s') . " Another reload run is still active - skipped.\n";
         exit;
+    }
+
+    // CM23 Task 1210: Ein Lauf darf nicht mittendrin enden, nur weil der Aufrufer (Docker, Read-Timeout 120 s)
+    // die Verbindung schliesst. Sonst bricht z. B. ein Spielende nach den Buchungen, aber vor berechnet = 1 ab.
+    // Der Lock oben verhindert, dass der naechste Aufruf parallel startet.
+    ignore_user_abort(true);
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(300);
     }
     
     /**
@@ -77,6 +90,7 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
             $callback();
         } catch (Throwable $e) {
             echo "[" . $label . "] skipped: " . $e->getMessage() . "\n";
+            CronLogService::exception('reload_content', $label . ' fehlgeschlagen: ' . $e->getMessage(), $e);
         }
     }
     
@@ -192,8 +206,16 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
                 echo "[Precontract] transfers executed: " . (int) PlayerPrecontractDataService::executeAcceptedTransfers($website, $db, true) . "\n";
             });
             
+            // CM23 Task 1209: Formations-Logik wieder aktiv (lief seit Task 1102 nicht mehr, nur noch im alten ComputerTransfersJob).
+            // Reihenfolge wie im Job: Formationsbedarf -> Basis-Logik -> Stammspieler der Formation von der Liste nehmen.
+            executeSafeOperation('[ComputerFormationTransferStrategyDataService] Formation-driven CPU transfers...', function() use ($website, $db) {
+                ComputerFormationTransferStrategyDataService::prepareFormationDrivenTransfers($website, $db);
+            });
             executeSafeOperation('[ComputerTransfersDataService] Executing computer transfers and loans...', function() use ($website, $db) {
                 ComputerTransfersDataService::executeComputerBids($website, $db, false);
+            });
+            executeSafeOperation('[ComputerFormationTransferStrategyDataService] Protecting formation starters...', function() use ($website, $db) {
+                ComputerFormationTransferStrategyDataService::cleanupFormationDrivenTransfers($website, $db);
             });
 
             // CM23 2026-10-12: Transfer-Ergebnis (Einsatz, Note, Marktwert vs. Preis). Begrenzt sich selbst:
@@ -268,6 +290,17 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
                 });
                 executeSafeOperation('[UserInactivityCheckJob] Updating user inactivity...', function() use ($website, $db, $i18n) {
                     executeConfiguredJobOnce($website, $db, $i18n, 'usractv', 'UserInactivityCheckJob');
+                });
+
+                // CM23 Task 1208: CPU-Wirtschaft (Budgets, Sponsor, Namensrechte, Ticketpreise, Stadion), nur Modus live
+                executeSafeOperation('[ComputerEconomyManagerService] CPU economy daily run...', function() use ($website, $db) {
+                    if (class_exists('ComputerEconomyManagerService')) {
+                        $economy = ComputerEconomyManagerService::runDaily($website, $db);
+                        echo "[CPU economy] budgets: " . (int) $economy['budgets'] . ", sponsors: " . (int) $economy['sponsors']
+                            . ", naming: " . (int) $economy['naming'] . ", tickets: " . (int) $economy['tickets']
+                            . ", repairs: " . (int) $economy['repairs'] . " (" . (int) $economy['repair_amount'] . ")"
+                            . ", staff: " . (int) $economy['staff'] . ", scouting: " . (int) $economy['scouting'] . "\n"; // CM23 Task 1211
+                    }
                 });
                 
                 updateConfigTimestamp($website, $db, 'marketvalue', $now, '0');

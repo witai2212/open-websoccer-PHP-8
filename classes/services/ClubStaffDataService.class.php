@@ -645,7 +645,8 @@ class ClubStaffDataService {
         $result = $db->querySelect(
             'SUM(S.salary) AS salary_sum',
             $from,
-            "T.id = %d AND T.user_id > 0 AND T.status = '1' AND S.active = '1'",
+            // CM23 Task 1211: auch CPU-Vereine zahlen ihren Staff (Staff bekommen sie nur im Modus live der CPU-Wirtschaft)
+            "T.id = %d AND T.status = '1' AND S.active = '1'",
             $teamId,
             1
         );

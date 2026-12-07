@@ -373,6 +373,10 @@ class TransfermarketDataService {
 					$msg = 'executeOpenTransfers: FEHLER bei Spieler ' . (int) $player['player_id'] . ': ' . $e->getMessage();
 					error_log('[TransfermarketDataService] ' . $msg);
 					echo $msg . "\n";
+					// CM23 2026-12-07: mit Datei, Zeile und Stacktrace in generated/logs (nur wenn der Lauf loggt).
+					if (class_exists('CronLogService')) {
+						CronLogService::exception('TransfermarketDataService', $msg, $e);
+					}
 					try {
 						self::transferLog($websoccer, $db, substr($msg, 0, 250));
 					} catch (Throwable $ignored) {

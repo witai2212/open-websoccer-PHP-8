@@ -16,6 +16,7 @@
       <setting id="tv_money_per_matchday_division_3" category="game" type="number" default="200000" />
       <setting id="tv_money_per_matchday_division_4" category="game" type="number" default="100000" />
       <setting id="superclub_investor_per_matchday" category="game" type="number" default="500000" />
+      <setting id="cpu_merch_per_spectator" category="game" type="number" default="3" />
     </settings>
 
     <admin>

@@ -291,7 +291,9 @@ class SimulationAudienceCalculator {
         // CM23 Task 1205: CPU-Vereine reparieren (noch) nicht selbst. Bis die CPU-Wirtschaft
         // ihren Rasen bezahlt (Phase 3), faellt der Rasen bei CPU-Vereinen nicht unter
         // cpu_stadium_min_pitch_level (Standard 3). Sonst verlieren ihre Spieler daheim bis zu 5 Punkte Technik.
-        if (empty($homeInfo['team_user_id']) && isset($columns['level_pitch'])) {
+        // CM23 Task 1208: im Modus live repariert die CPU selbst (ComputerEconomyManagerService), dann keine Untergrenze mehr.
+        $economyLive = class_exists('ComputerEconomyDataService') && ComputerEconomyDataService::getMode($websoccer) == 'live';
+        if (!$economyLive && empty($homeInfo['team_user_id']) && isset($columns['level_pitch'])) {
             $minPitch = self::getCpuMinPitchLevel($websoccer);
             if ($minPitch > 0 && (int) $homeInfo['level_pitch'] >= $minPitch) {
                 $columns['level_pitch'] = max($minPitch, (int) $columns['level_pitch']);

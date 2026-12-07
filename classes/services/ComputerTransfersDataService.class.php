@@ -66,6 +66,7 @@ class ComputerTransfersDataService {
 		if($playersOnTL<$MAX_PLAYERS_ON_TL) {
 		//if ((($playersOnTL / $totalPlayers) < self::MAX_PERCENTAGE_PLAYERS_ON_TL) || ($playersOnTL < self::MAX_PLAYERS_ON_TL)) {
 			foreach ($teamIds as $teamId) {
+				self::setTeamTargets($websoccer, $db, $teamId); // CM23 Task 1209: Zielwerte aus der Formation
 				$squad = self::getTeamSquad($websoccer, $db, $teamId);
 
 				// If the squad size exceeds MAX_SQUAD_SIZE, manage transfer list
@@ -73,6 +74,7 @@ class ComputerTransfersDataService {
 					self::manageTransferList($websoccer, $db, $teamId, $squad);
 				}
 			}
+			self::resetTeamTargets();
 		}
 
 		// --- Managing loans: all computer-controlled teams may offer and borrow players. ---
@@ -83,14 +85,25 @@ class ComputerTransfersDataService {
 
 			$loanTeamIds = self::getComputerControlledTeamsForLoans($websoccer, $db);
 			foreach ($loanTeamIds as $teamId) {
+				self::setTeamTargets($websoccer, $db, $teamId); // CM23 Task 1209
 				self::manageLendingList($websoccer, $db, $teamId);
 				self::borrowLendablePlayer($websoccer, $db, $teamId);
 			}
+			self::resetTeamTargets();
 		}
 
 		// --- Bidding on Players (always runs) ---
         foreach ($teamIds as $teamId) {
+            self::setTeamTargets($websoccer, $db, $teamId); // CM23 Task 1209: Zielwerte aus der Formation
             PlayerPrecontractDataService::createComputerOffers($websoccer, $db, $teamId);
+
+            // CM23 Task 1208: Verkaeufe der CPU-Wirtschaft (Notverkauf, Gehaltsgrenze, Ausbildungsverein), nur im Modus live
+            if (self::isEconomyLive($websoccer)) {
+                $saleReason = ComputerEconomyManagerService::manageSales($websoccer, $db, $teamId);
+                if ($saleReason !== '') {
+                    echo "[CPU economy] team " . (int) $teamId . " listed a player: " . $saleReason . "\n";
+                }
+            }
 
 			$budget = self::getTeamBudget($websoccer, $db, $teamId);
 			$currentOffers = self::getTeamOfferCount($websoccer, $db, $teamId);
@@ -105,6 +118,15 @@ class ComputerTransfersDataService {
 			$traitNeeds = self::getTraitNeedsForTeam($websoccer, $db, $teamId);
 			$playersOnMarket = self::getPlayersOnTransferMarket($websoccer, $db);
 			$ownOffers = self::getTeamComputerOfferPlayerIds($websoccer, $db, $teamId);
+
+			// CM23 Task 1209: Spielphilosophie. Spieler, die zum taktischen Stil passen, werden zuerst geprueft.
+			$teamStyle = self::getTeamTacticalStyle($websoccer, $db, $teamId);
+			foreach ($playersOnMarket as $index => $marketPlayer) {
+				$playersOnMarket[$index]['cpu_style_fit'] = self::getStyleFit($websoccer, $db, $teamStyle, $marketPlayer);
+			}
+			usort($playersOnMarket, function ($a, $b) { return $b['cpu_style_fit'] <=> $a['cpu_style_fit']; });
+			$strategy = self::isEconomyLive($websoccer) ? self::getTeamCpuStrategy($websoccer, $db, $teamId) : '';
+			$biddedPositions = array();
 
 			// CM23 2026-10-12: Entscheidungs-Log (Kontext + Gebote + Stichprobe der Alternativen)
 			$dlog = class_exists('TransferDecisionLogDataService')
@@ -139,9 +161,35 @@ class ComputerTransfersDataService {
 					// contract duration and made otherwise suitable players appear too weak.
 					$playerStrength = self::calculatePlayerStrengthX($player);
 
+					// CM23 Task 1209: Dringlichkeit vor der Staerkepruefung. Eine Position unter dem Bedarf der Startelf
+					// muss besetzt werden, auch wenn kein Spieler in der ueblichen Staerkespanne angeboten wird.
+					$urgency = self::getTransferUrgency($player, $positionsCount, $transferNeeds, $teamStrength, $playerStrength);
+					$logExtra['urgency'] = $urgency;
+					$logExtra['style_fit'] = (int) $player['cpu_style_fit'];
+
 					// Check if player's strength is within the acceptable range
-					if (!self::isStrengthWithinRange($playerStrength, $teamStrength)) {
+					if (!self::isStrengthAcceptable($playerStrength, $teamStrength, $urgency)) {
 						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_strength', $logExtra);
+						continue;
+					}
+
+					// CM23 Task 1210: der letzte freie Angebotsplatz bleibt fuer dringenden Bedarf (Dringlichkeit 2/3) reserviert,
+					// damit Gelegenheitskaeufe der Formations-Logik nicht alle Plaetze wegnehmen.
+					if (!$hasOwnOffer && $urgency < 2 && $maxOffersPerTeam > 1 && $currentOffers >= $maxOffersPerTeam - 1) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_slot_reserved', $logExtra);
+						continue;
+					}
+
+					// CM23 Task 1209: passt nicht zum Stil des Vereins -> nur bei dringendem Bedarf
+					if ((int) $player['cpu_style_fit'] <= self::STYLE_FIT_POOR && $urgency < 2) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_style', $logExtra);
+						continue;
+					}
+
+					// CM23 Task 1209: Philosophie der Vereinsstrategie (nur Modus live)
+					$philosophy = self::checkStrategyPhilosophy($strategy, $player, $urgency);
+					if ($philosophy !== '') {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, $philosophy, $logExtra);
 						continue;
 					}
 
@@ -152,7 +200,12 @@ class ComputerTransfersDataService {
 
 					// All fairness rules (running auction, outbid the leader, same salary minimum,
 					// same budget and anti-collusion checks as users) live in placeFairComputerBid().
-					$placed = self::placeFairComputerBid($websoccer, $db, $teamId, $player, 'cpu_main', $traitNeedScore);
+					self::$_bidStyleBonus = self::getStyleBonus($player['cpu_style_fit'], $strategy, $player);
+					$placed = self::placeFairComputerBid($websoccer, $db, $teamId, $player, 'cpu_main', $traitNeedScore, $urgency);
+					self::$_bidStyleBonus = 0;
+					if ($placed > 0) {
+						$biddedPositions[$player['position']] = true;
+					}
 					if ($dlog) {
 						TransferDecisionLogDataService::record($dlog, $player, $placed > 0 ? 'bid' : 'bid_rejected',
 							array_merge($logExtra, self::getLastBidInfo()));
@@ -167,7 +220,12 @@ class ComputerTransfersDataService {
 			}
 
 			if ($dlog) TransferDecisionLogDataService::commit($websoccer, $db, $dlog);
+
+			// CM23 Task 1209: Pflichtbesetzung. Liegt eine Position unter dem Bedarf der Startelf und gibt es dafuer
+			// weder ein neues noch ein laufendes eigenes Gebot, wird der beste Jugendspieler dieser Position befoerdert.
+			self::fillStartingGapsFromYouth($websoccer, $db, $teamId, $positionsCount, $biddedPositions);
 		}
+		self::resetTeamTargets();
 	}
 
 	/**
@@ -185,7 +243,7 @@ class ComputerTransfersDataService {
 	 *
 	 * @return int offered value (fee + hand money), 0 if no bid was placed.
 	 */
-	public static function placeFairComputerBid(WebSoccer $websoccer, DbConnection $db, $teamId, $player, $source = 'cpu_main', $traitNeedScore = 0) {
+	public static function placeFairComputerBid(WebSoccer $websoccer, DbConnection $db, $teamId, $player, $source = 'cpu_main', $traitNeedScore = 0, $urgency = null) {
 		self::$lastBid = array('reject_reason' => '', 'amount' => 0, 'hand_money' => 0, 'salary' => 0, 'offer_id' => 0, 'is_raise' => 0);
 		$prefix = $websoccer->getConfig('db_prefix');
 		$now = $websoccer->getNowAsTimestamp();
@@ -242,7 +300,10 @@ class ComputerTransfersDataService {
 
 		if ($sellerClubId > 0) {
 			// contracted player: transfer fee must beat the leader
-			$range = self::getComputerBidRange($player, $traitNeedScore);
+			// CM23 Task 1208: im Modus live richtet sich der Hoechstpreis nach Dringlichkeit und Strategie
+			$range = self::isEconomyLive($websoccer)
+				? self::getLiveComputerBidRange($websoccer, $db, $teamId, $player, $traitNeedScore, ($urgency === null) ? 1 : $urgency)
+				: self::getComputerBidRange($player, $traitNeedScore);
 			if ($range === null) {
 				return self::rejectBid('price_above_cpu_range');
 			}
@@ -293,6 +354,13 @@ class ComputerTransfersDataService {
 		$committed = self::getCommittedLeadingBids($websoccer, $db, $teamId, $playerId);
 		if (($amount + $handMoney + $committed) >= $budget) {
 			return self::rejectBid('budget');
+		}
+		// CM23 Task 1208: im Modus live zusaetzlich Transfertopf, Gehaltsgrenze und Reserve der CPU-Wirtschaft
+		if (self::isEconomyLive($websoccer)) {
+			$economyReject = ComputerEconomyManagerService::checkComputerBid($websoccer, $db, $teamId, $amount + $handMoney, $salary, $committed);
+			if ($economyReject !== '') {
+				return self::rejectBid($economyReject);
+			}
 		}
 
 		// 7) save (insert or raise own offer, like TransferBidController::saveBid)
@@ -600,6 +668,8 @@ class ComputerTransfersDataService {
             // the CPU willingness slightly for players who solve a concrete squad need.
             $range['max'] = $range['max'] * (1 + min(0.10, $traitNeedScore * 0.0125));
         }
+        // CM23 Task 1209: Stil-Passung / Philosophie (max. +10 %)
+        $range['max'] = $range['max'] * (1 + self::$_bidStyleBonus);
 
         // Never let a CPU bid become silly. If the seller's minimum bid is above
         // the maximum accepted CPU range, the computer club simply skips the player.
@@ -615,6 +685,270 @@ class ComputerTransfersDataService {
         }
 
         return array('min' => $minOffer, 'max' => $maxOffer);
+    }
+
+    /**
+     * CM23 Task 1208: CPU-Wirtschaft im Modus live?
+     */
+    private static function isEconomyLive(WebSoccer $websoccer) {
+        return class_exists('ComputerEconomyManagerService') && ComputerEconomyManagerService::isLive($websoccer);
+    }
+
+    /**
+     * CM23 Task 1208: price range in mode live. Maximum = market value x factor (urgency 0..3, strategy),
+     * plus the trait bonus of phase 4 (max. +10 %). Minimum = 80 % of the maximum, at least the minimum bid.
+     */
+    private static function getLiveComputerBidRange(WebSoccer $websoccer, DbConnection $db, $teamId, $player, $traitNeedScore, $urgency) {
+        $marketValue = isset($player['marktwert']) ? (float) $player['marktwert'] : 0;
+        $minimumBid = isset($player['transfer_mindestgebot']) ? (float) $player['transfer_mindestgebot'] : 0;
+        if ($marketValue <= 0) {
+            return ($minimumBid > 0) ? array('min' => $minimumBid, 'max' => $minimumBid) : null;
+        }
+        $max = $marketValue * ComputerEconomyManagerService::getMaxPriceFactor($websoccer, $db, $teamId, $urgency);
+        $traitNeedScore = max(0, min(12, (int) $traitNeedScore));
+        if ($traitNeedScore > 0) {
+            $max = $max * (1 + min(0.10, $traitNeedScore * 0.0125));
+        }
+        // CM23 Task 1209: Stil-Passung / Philosophie (max. +10 %)
+        $max = $max * (1 + self::$_bidStyleBonus);
+        if ($minimumBid > $max) {
+            return null;
+        }
+        $min = max($max * 0.8, $minimumBid);
+        return array('min' => $min, 'max' => $max);
+    }
+
+    /**
+     * CM23 Task 1208: urgency of a market player for the squad. 3 = position empty, 2 = position below its
+     * depth target, 1 = clearly stronger than the squad average, 0 = opportunity.
+     */
+    private static function getTransferUrgency($player, $positionsCount, $transferNeeds, $teamStrength, $playerStrength) {
+        $position = isset($player['position']) ? $player['position'] : '';
+        $starting = self::getStartingTargets();
+        $count = isset($positionsCount[$position]) ? (int) $positionsCount[$position] : 0;
+        if ($count == 0 || (isset($starting[$position]) && $count < (int) $starting[$position])) {
+            return 3;
+        }
+        if (in_array($position, $transferNeeds)) {
+            return 2;
+        }
+        if ($playerStrength > $teamStrength + 2) {
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * CM23 Task 1208: puts a player on the transfer list with a minimum bid (CPU sales of the economy).
+     */
+    public static function listPlayerWithMinimumBid(WebSoccer $websoccer, DbConnection $db, $playerId, $minimumBid) {
+        $db->queryUpdate(array('transfer_mindestgebot' => max(0, (int) $minimumBid)),
+            $websoccer->getConfig('db_prefix') . '_spieler', 'id = %d', (int) $playerId);
+        self::listPlayerForTransfer($websoccer, $db, (int) $playerId);
+    }
+
+    // ---------------------------------------------------------------- CM23 Task 1209
+
+    const STYLE_FIT_POOR = -8;
+    const STYLE_FIT_GOOD = 3;
+    private static $_teamDepthTargets = null;
+    private static $_teamStartingTargets = null;
+    private static $_bidStyleBonus = 0;
+    private static $_styleBaselines = null;
+
+    /**
+     * Depth (2 per starter) and starting targets per broad position from the club's formation.
+     */
+    private static function setTeamTargets(WebSoccer $websoccer, DbConnection $db, $teamId) {
+        self::$_teamDepthTargets = null;
+        self::$_teamStartingTargets = null;
+        if (!class_exists('ComputerFormationTransferStrategyDataService')) {
+            return;
+        }
+        try {
+            $targets = ComputerFormationTransferStrategyDataService::getBroadTargetsForTeam($websoccer, $db, $teamId);
+            self::$_teamDepthTargets = $targets['depth'];
+            self::$_teamStartingTargets = $targets['starting'];
+        } catch (Exception $e) {
+            self::$_teamDepthTargets = null;
+            self::$_teamStartingTargets = null;
+        }
+    }
+
+    private static function resetTeamTargets() {
+        self::$_teamDepthTargets = null;
+        self::$_teamStartingTargets = null;
+    }
+
+    private static function getStartingTargets() {
+        if (is_array(self::$_teamStartingTargets)) {
+            return self::$_teamStartingTargets;
+        }
+        return array('Torwart' => 1, 'Abwehr' => 4, 'Mittelfeld' => 4, 'Sturm' => 2);
+    }
+
+    /**
+     * Lower strength limit by urgency: 3 (starting XI gap) = no limit, 2 (below depth) = 65 %, otherwise 75 %.
+     * Upper limit stays at 130 % of the squad average.
+     */
+    private static function isStrengthAcceptable($playerStrength, $teamStrength, $urgency) {
+        if ($teamStrength <= 0) {
+            return true;
+        }
+        $lower = ((int) $urgency >= 3) ? 0 : (((int) $urgency == 2) ? 0.65 : 0.75);
+        return $playerStrength >= $teamStrength * $lower && $playerStrength <= $teamStrength * 1.30;
+    }
+
+    /**
+     * Used by the formation layer: extra willingness to pay for the next placeFairComputerBid() call.
+     */
+    public static function setBidStyleBonus($bonus) {
+        self::$_bidStyleBonus = max(0, min(0.10, (float) $bonus));
+    }
+
+    public static function getTeamTacticalStyle(WebSoccer $websoccer, DbConnection $db, $teamId) {
+        $result = $db->executeQuery("SELECT tactical_style FROM " . $websoccer->getConfig('db_prefix') . "_verein WHERE id = " . (int) $teamId);
+        $row = $result->fetch_assoc();
+        $result->free();
+        $style = $row ? strtolower(trim((string) $row['tactical_style'])) : '';
+        return strlen($style) ? $style : 'balanced';
+    }
+
+    public static function getTeamCpuStrategy(WebSoccer $websoccer, DbConnection $db, $teamId) {
+        try {
+            $result = $db->executeQuery("SELECT cpu_strategy FROM " . $websoccer->getConfig('db_prefix') . "_verein WHERE id = " . (int) $teamId);
+            $row = $result->fetch_assoc();
+            $result->free();
+            return $row ? (string) $row['cpu_strategy'] : '';
+        } catch (Exception $e) {
+            return '';
+        }
+    }
+
+    /**
+     * Attribute weights per tactical style (balanced = no preference).
+     */
+    private static function getStyleWeights($style) {
+        $weights = array(
+            'pressing' => array('w_pace' => 0.4, 'w_tackling' => 0.3, 'w_influence' => 0.3),
+            'possession' => array('w_passing' => 0.4, 'w_creativity' => 0.35, 'w_technik' => 0.25),
+            'defensive' => array('w_tackling' => 0.45, 'w_heading' => 0.35, 'w_staerke' => 0.2),
+            'physical' => array('w_staerke' => 0.45, 'w_heading' => 0.35, 'w_tackling' => 0.2),
+            'counterattack' => array('w_pace' => 0.5, 'w_shooting' => 0.3, 'w_passing' => 0.2)
+        );
+        return isset($weights[$style]) ? $weights[$style] : null;
+    }
+
+    /**
+     * Average of each style attribute per broad position over all active players (once per request).
+     */
+    private static function getStyleBaselines(WebSoccer $websoccer, DbConnection $db) {
+        if (self::$_styleBaselines !== null) {
+            return self::$_styleBaselines;
+        }
+        self::$_styleBaselines = array();
+        $result = $db->executeQuery("SELECT position, AVG(w_pace) AS w_pace, AVG(w_tackling) AS w_tackling, AVG(w_influence) AS w_influence,
+                AVG(w_passing) AS w_passing, AVG(w_creativity) AS w_creativity, AVG(w_technik) AS w_technik, AVG(w_heading) AS w_heading,
+                AVG(w_staerke) AS w_staerke, AVG(w_shooting) AS w_shooting
+            FROM " . $websoccer->getConfig('db_prefix') . "_spieler WHERE status = '1' GROUP BY position");
+        while ($row = $result->fetch_assoc()) {
+            self::$_styleBaselines[$row['position']] = $row;
+        }
+        $result->free();
+        return self::$_styleBaselines;
+    }
+
+    /**
+     * Style fit -15..+15: weighted style attributes of the player minus the average of his position.
+     * 0 for "balanced" or missing data.
+     */
+    public static function getStyleFit(WebSoccer $websoccer, DbConnection $db, $style, $player) {
+        $weights = self::getStyleWeights($style);
+        if ($weights === null) {
+            return 0;
+        }
+        $baselines = self::getStyleBaselines($websoccer, $db);
+        $position = isset($player['position']) ? $player['position'] : '';
+        if (!isset($baselines[$position])) {
+            return 0;
+        }
+        $delta = 0;
+        foreach ($weights as $attribute => $weight) {
+            if (!isset($player[$attribute])) {
+                return 0;
+            }
+            $delta += $weight * ((float) $player[$attribute] - (float) $baselines[$position][$attribute]);
+        }
+        return (int) round(max(-15, min(15, $delta)));
+    }
+
+    /**
+     * Extra willingness to pay (0..0.10): good style fit up to +10 %, training club +5 % for players up to 23.
+     */
+    private static function getStyleBonus($styleFit, $strategy, $player) {
+        $bonus = ((int) $styleFit >= self::STYLE_FIT_GOOD) ? min(0.10, (int) $styleFit * 0.01) : 0;
+        if ($strategy == 'ausbildung' && self::getPlayerAge($player) > 0 && self::getPlayerAge($player) <= 23) {
+            $bonus += 0.05;
+        }
+        return min(0.10, $bonus);
+    }
+
+    private static function getPlayerAge($player) {
+        if (empty($player['geburtstag']) || $player['geburtstag'] == '0000-00-00') {
+            return isset($player['age']) ? (int) $player['age'] : 0;
+        }
+        $birth = strtotime($player['geburtstag']);
+        return $birth ? (int) floor((time() - $birth) / (365.25 * 86400)) : 0;
+    }
+
+    /**
+     * Club strategy of the economy (mode live): training club skips players over 29, saving clubs only take
+     * free agents (no transfer fee), unless the position is urgent (2 or 3). Returns '' or the skip reason.
+     */
+    private static function checkStrategyPhilosophy($strategy, $player, $urgency) {
+        if ($strategy === '' || (int) $urgency >= 2) {
+            return '';
+        }
+        if ($strategy == 'ausbildung' && self::getPlayerAge($player) > 29) {
+            return 'skip_philosophy_age';
+        }
+        if ($strategy == 'sparkurs' && (int) $player['verein_id'] > 0) {
+            return 'skip_philosophy_saving';
+        }
+        return '';
+    }
+
+    /**
+     * Fills a broad position below the starting XI need from the own youth team, if there is neither a new bid
+     * of this run nor a running own offer for a player of that position.
+     */
+    private static function fillStartingGapsFromYouth(WebSoccer $websoccer, DbConnection $db, $teamId, $positionsCount, $biddedPositions) {
+        if (!class_exists('ComputerYouthTeamsDataService')) {
+            return;
+        }
+        $starting = self::getStartingTargets();
+        $prefix = $websoccer->getConfig('db_prefix');
+        foreach ($starting as $position => $need) {
+            $count = isset($positionsCount[$position]) ? (int) $positionsCount[$position] : 0;
+            if ($count >= (int) $need || isset($biddedPositions[$position])) {
+                continue;
+            }
+            $result = $db->executeQuery("SELECT COUNT(*) AS cnt FROM {$prefix}_transfer_angebot AS A
+                INNER JOIN {$prefix}_spieler AS S ON S.id = A.spieler_id
+                WHERE A.verein_id = " . (int) $teamId . " AND S.position = '" . $db->connection->real_escape_string($position) . "'");
+            $row = $result->fetch_assoc();
+            $result->free();
+            if ((int) $row['cnt'] > 0) {
+                continue;
+            }
+            try {
+                if (ComputerYouthTeamsDataService::promoteBestYouthPlayerForPosition($websoccer, $db, $teamId, $position)) {
+                    echo "[CPU squad] team " . (int) $teamId . " promoted a youth player for " . $position . "\n";
+                }
+            } catch (Exception $e) {
+                error_log('[ComputerTransfers] Jugend-Befoerderung Verein ' . (int) $teamId . ': ' . $e->getMessage());
+            }
+        }
     }
 
     private static function getComputerMarketValueRange($marketValue) {
@@ -1257,6 +1591,10 @@ class ComputerTransfersDataService {
 
 
     private static function getSquadDepthTargets() {
+        // CM23 Task 1209: Zielwerte aus der Formation des gerade bearbeiteten Vereins
+        if (is_array(self::$_teamDepthTargets)) {
+            return self::$_teamDepthTargets;
+        }
         return array(
             'Torwart' => 2,
             'Abwehr' => 7,

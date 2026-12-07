@@ -20,4 +20,5 @@
     <message id="settings_label_tv_money_per_matchday_division_3">TV-Geld je Ligaspiel: 3. Liga</message>
     <message id="settings_label_tv_money_per_matchday_division_4">TV-Geld je Ligaspiel: 4. Liga und tiefer</message>
     <message id="settings_label_superclub_investor_per_matchday">Investor je Ligaspiel (Superclubs)</message>
+    <message id="settings_label_cpu_merch_per_spectator">CPU: Merchandising je Zuschauer (Heimspiel)</message>
 </messages>

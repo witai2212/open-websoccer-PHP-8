@@ -192,6 +192,15 @@ class ComputerYouthTeamsDataService {
             $maxStrength = 100;
         }
         
+        // CM23 Task 1211: eine Scouting-Abteilung der CPU (Stufe 1-3) bringt staerkere Jugendspieler
+        if (class_exists('ComputerEconomyManagerService')) {
+            $scoutingLevel = ComputerEconomyManagerService::getYouthScoutingLevel($websoccer, $db, $teamId);
+            if ($scoutingLevel > 0) {
+                $minStrength = min(100, $minStrength + 3 * $scoutingLevel);
+                $maxStrength = min(100, $maxStrength + 4 * $scoutingLevel);
+            }
+        }
+
         $strength = mt_rand($minStrength, $maxStrength);
         
         $db->queryInsert(array(
@@ -404,6 +413,34 @@ class ComputerYouthTeamsDataService {
      * @param WebSoccer $websoccer
      * @param DbConnection $db
      */
+    /**
+     * CM23 Task 1209: promotes the strongest youth player of a position (minimum age for professionals,
+     * no minimum strength) when a CPU club cannot fill its starting XI otherwise. Returns TRUE if promoted.
+     */
+    public static function promoteBestYouthPlayerForPosition(WebSoccer $websoccer, DbConnection $db, $teamId, $position) {
+        $minimumAge = (int) $websoccer->getConfig("youth_min_age_professional");
+        if ($minimumAge <= 0) {
+            $minimumAge = 18;
+        }
+        $result = $db->querySelect(
+            "*",
+            $websoccer->getConfig("db_prefix") . "_youthplayer",
+            "team_id = %d AND age >= %d AND position = '%s' ORDER BY strength DESC",
+            array((int) $teamId, $minimumAge, $position),
+            1
+        );
+        $player = $result->fetch_array();
+        $result->free();
+        if (!$player) {
+            return false;
+        }
+        if (!self::promoteYouthPlayerToProfessional($websoccer, $db, $player)) {
+            return false;
+        }
+        TeamsDataService::updateTeamStrength($websoccer, $db, (int) $teamId);
+        return true;
+    }
+
     private static function promoteEligibleYouthPlayers(WebSoccer $websoccer, DbConnection $db, $leagueId = 0, $silent = false) {
         
         if ((int) $websoccer->getConfig("computer_youth_promote_enabled") !== 1) {
@@ -891,6 +928,13 @@ class ComputerYouthTeamsDataService {
                 $buyerTeam = TeamsDataService::getTeamSummaryById($websoccer, $db, $buyerTeamId);
                 $buyerBudget = (int) $buyerTeam["team_budget"];
                 $availableBudget = min($buyerBudget, $maxBuyFee);
+                // CM23 Task 1211: im Modus live der CPU-Wirtschaft nur aus dem Jugend-Topf und ueber der Reserve
+                if (class_exists('ComputerEconomyManagerService')) {
+                    $youthAllowance = ComputerEconomyManagerService::getYouthBuyAllowance($websoccer, $db, $buyerTeamId);
+                    if ($youthAllowance !== NULL) {
+                        $availableBudget = min($availableBudget, (int) $youthAllowance);
+                    }
+                }
                 
                 if ($availableBudget <= 0) {
                     break;
@@ -1251,16 +1295,14 @@ class ComputerYouthTeamsDataService {
      */
     private static function bookComputerYouthTransferFee(WebSoccer $websoccer, DbConnection $db, $buyerTeam, $sellerTeam, $amount) {
         
-        $buyerTeamId = (int) $buyerTeam["team_id"];
-        $sellerTeamId = (int) $sellerTeam["team_id"];
-        $newBuyerBudget = (int) $buyerTeam["team_budget"] - $amount;
-        $newSellerBudget = (int) $sellerTeam["team_budget"] + $amount;
-        
-        $db->queryUpdate(array("finanz_budget" => $newBuyerBudget), $websoccer->getConfig("db_prefix") . "_verein", "id = %d", $buyerTeamId);
-        $db->queryUpdate(array("finanz_budget" => $newSellerBudget), $websoccer->getConfig("db_prefix") . "_verein", "id = %d", $sellerTeamId);
-        
-        self::createComputerYouthTransferStatement($websoccer, $db, $buyerTeam, 0 - $amount, "youthteam_transferfee_subject", $sellerTeam["team_name"]);
-        self::createComputerYouthTransferStatement($websoccer, $db, $sellerTeam, $amount, "youthteam_transferfee_subject", $buyerTeam["team_name"]);
+        // CM23 Task 1211: ueber die normalen Buchungen (Kontoauszug, Schattenkonto, CPU-Mindestbudget)
+        // statt Budget direkt zu aendern und den Kontoauszug getrennt zu schreiben.
+        $amount = (int) $amount;
+        if ($amount <= 0) {
+            return;
+        }
+        BankAccountDataService::debitAmount($websoccer, $db, (int) $buyerTeam["team_id"], $amount, "youthteam_transferfee_subject", $sellerTeam["team_name"]);
+        BankAccountDataService::creditAmount($websoccer, $db, (int) $sellerTeam["team_id"], $amount, "youthteam_transferfee_subject", $buyerTeam["team_name"]);
     }
     
     /**

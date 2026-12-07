@@ -479,6 +479,10 @@ class ComputerEconomyDataService {
             $clubs++;
         }
         $data = array('clubs' => $clubs, 'credited' => $credited, 'debited' => $debited);
+        // CM23 Task 1208: Saisonbudgets sofort anlegen, damit die CPU nicht bis zum naechsten Tageslauf wartet
+        if (class_exists('ComputerEconomyManagerService')) {
+            $data['budgets'] = ComputerEconomyManagerService::ensureSeasonBudgets($websoccer, $db);
+        }
         self::logEvent($websoccer, $db, 'season_opening', $adminId, $data);
         return $data;
     }

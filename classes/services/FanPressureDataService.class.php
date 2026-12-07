@@ -2017,7 +2017,13 @@ class FanPressureDataService {
 
     private static function replaceMessagePlaceholders($message, $values) {
         foreach ($values as $key => $value) {
-            $message = str_replace('{' . $key . '}', $value, $message);
+            // Context kann verschachtelte Werte enthalten (z. B. manager_character_effect aus
+            // ManagerCharacterDataService). Arrays/Objekte sind keine Platzhalter -> ueberspringen,
+            // sonst wirft str_replace() unter PHP 8 einen TypeError und der Transfer wird zurueckgerollt.
+            if (is_array($value) || is_object($value)) {
+                continue;
+            }
+            $message = str_replace('{' . $key . '}', (string) $value, $message);
         }
         return $message;
     }

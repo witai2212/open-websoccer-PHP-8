@@ -335,11 +335,9 @@ class WatchlistDataService {
 			$negativeReasons[] = 'senkt die Kaderqualität';
 		}
 
-		$positiveReasons[] = 'passender Scout für diese Position vorhanden';
-
 		if (isset($context['active_camp_positions'][$position]) || isset($context['active_camp_positions'][''])) {
 			$score += 3;
-			$positiveReasons[] = 'durch passendes Scouting-Camp beobachtbar';
+			$positiveReasons[] = 'aktives Scouting-Camp für diese Position';
 		}
 
 		$tacticalFit = self::calculateTacticalFit($context, $player);
@@ -610,26 +608,17 @@ class WatchlistDataService {
 		$positiveReasons = array_values(array_unique($positiveReasons));
 		$negativeReasons = array_values(array_unique($negativeReasons));
 
+		// Alle Gründe anzeigen, damit der Score nachvollziehbar ist (vorher max. 2 positive / 1 negativer).
 		$parts = array();
-		$positiveCount = 0;
 		foreach ($positiveReasons as $reason) {
-			if ($positiveCount >= 2) {
-				break;
-			}
 			if (strlen($reason)) {
 				$parts[] = $reason;
-				$positiveCount++;
 			}
 		}
 
-		$negativeCount = 0;
 		foreach ($negativeReasons as $reason) {
-			if ($negativeCount >= 1) {
-				break;
-			}
 			if (strlen($reason)) {
 				$parts[] = $reason;
-				$negativeCount++;
 			}
 		}
 

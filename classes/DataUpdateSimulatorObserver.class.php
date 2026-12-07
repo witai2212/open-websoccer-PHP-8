@@ -135,6 +135,11 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 			// highscore and fan popularity
 			$this->updateUsers($match);
 
+			// CM23 Task 1208: Merchandising-Pauschale fuer CPU-Heimspiele (nur Modus live)
+			if (class_exists('ComputerEconomyManagerService')) {
+				ComputerEconomyManagerService::creditHomeMatchMerchandising($this->_websoccer, $this->_db, $match);
+			}
+
 			// Pay the active human managers of both clubs for this completed match.
 			if (!$match->homeTeam->isNationalTeam) {
 				PrivateAccountDataService::payManagerSalaryForMatch(
@@ -459,7 +464,13 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 		);
 
 		// Ohne aktiven Pre-Contract verlängert ein CPU-Verein weiterhin automatisch.
+		// CM23 Task 1208: im Modus live nicht, wenn der Verein ueber seiner Gehaltsgrenze liegt
+		// und der Spieler nicht zu den 16 staerksten gehoert (siehe ComputerEconomyManagerService).
 		if ($newMatches <= 5 && !$hasActivePrecontract) {
+			if (class_exists('ComputerEconomyManagerService')
+					&& !ComputerEconomyManagerService::allowContractRenewal($this->_websoccer, $this->_db, (int) $teamId, (int) $playerId)) {
+				return $newMatches;
+			}
 			return $maxContractMatches;
 		}
 

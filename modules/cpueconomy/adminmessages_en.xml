@@ -20,4 +20,5 @@
     <message id="settings_label_tv_money_per_matchday_division_3">TV money per league match: division 3</message>
     <message id="settings_label_tv_money_per_matchday_division_4">TV money per league match: division 4 and below</message>
     <message id="settings_label_superclub_investor_per_matchday">Investor per league match (superclubs)</message>
+    <message id="settings_label_cpu_merch_per_spectator">CPU: merchandising per spectator (home match)</message>
 </messages>

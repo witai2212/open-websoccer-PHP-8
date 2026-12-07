@@ -101,6 +101,30 @@ class ComputerFormationTransferStrategyDataService {
         }
     }
 
+    /**
+     * CM23 Task 1209: formation targets per broad position (Torwart/Abwehr/Mittelfeld/Sturm) for the main CPU
+     * transfer logic. depth = 2 players per starting place (at least 2 goalkeepers), starting = starting XI.
+     */
+    public static function getBroadTargetsForTeam(WebSoccer $websoccer, DbConnection $db, $teamId) {
+        $formation = self::getTeamFormation($websoccer, $db, $teamId);
+        $starting = array('Torwart' => 0, 'Abwehr' => 0, 'Mittelfeld' => 0, 'Sturm' => 0);
+        $depth = $starting;
+        foreach (self::getFormationStartingTargets($formation) as $position => $count) {
+            $area = self::getPositionArea($position);
+            if (strlen($area)) {
+                $starting[$area] += (int) $count;
+            }
+        }
+        foreach (self::getFormationDepthTargets($formation) as $position => $count) {
+            $area = self::getPositionArea($position);
+            if (strlen($area)) {
+                $depth[$area] += (int) $count;
+            }
+        }
+        $depth['Torwart'] = max(2, $depth['Torwart']);
+        return array('depth' => $depth, 'starting' => $starting, 'formation' => $formation);
+    }
+
     private static function getComputerTeams(WebSoccer $websoccer, DbConnection $db) {
         $limit = self::getOptionalConfigInt($websoccer, 'computer_transfers_teams_per_run', 100);
         $query = "SELECT id
@@ -651,6 +675,9 @@ class ComputerFormationTransferStrategyDataService {
 
         $budget = self::getTeamBudget($websoccer, $db, $teamId);
         $teamStrength = self::calculateAverageStrength($squad);
+        // CM23 Task 1209: Startelf-Bedarf (Dringlichkeit 3) und Stil des Vereins
+        $startingTargets = self::getFormationStartingTargets(self::getTeamFormation($websoccer, $db, $teamId));
+        $teamStyle = ComputerTransfersDataService::getTeamTacticalStyle($websoccer, $db, $teamId);
         $broadPositions = array();
         foreach (array_keys($needs) as $position) {
             $area = self::getPositionArea($position);
@@ -688,6 +715,7 @@ class ComputerFormationTransferStrategyDataService {
             $player['cpu_formation_need_position'] = $match['position'];
             $player['cpu_formation_fit'] = $match['fit'];
             $player['cpu_formation_need'] = $needs[$match['position']];
+            $player['cpu_style_fit'] = ComputerTransfersDataService::getStyleFit($websoccer, $db, $teamStyle, $player); // CM23 Task 1209
             $candidates[] = $player;
         }
         $result->free();
@@ -727,8 +755,17 @@ class ComputerFormationTransferStrategyDataService {
                 continue;
             }
 
+            // CM23 Task 1209: unter dem Startelf-Bedarf (Dringlichkeit 3) keine Untergrenze bei der Staerke,
+            // bei fehlender Kadertiefe (Dringlichkeit 2) 65 % statt 75 %.
+            $current = isset($counts[$neededPosition]) ? (int) $counts[$neededPosition] : 0;
+            $urgency = (isset($startingTargets[$neededPosition]) && $current < (int) $startingTargets[$neededPosition]) ? 3 : 2;
+            $lower = ($urgency >= 3) ? 0 : 0.65;
+            $styleFit = ComputerTransfersDataService::getStyleFit($websoccer, $db, $teamStyle, $player);
+            $logExtra['urgency'] = $urgency;
+            $logExtra['style_fit'] = $styleFit;
+
             $playerStrength = self::calculateSimpleStrength($player);
-            if ($teamStrength > 0 && ($playerStrength < $teamStrength * 0.75 || $playerStrength > $teamStrength * 1.30)) {
+            if ($teamStrength > 0 && ($playerStrength < $teamStrength * $lower || $playerStrength > $teamStrength * 1.30)) {
                 if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_strength', $logExtra);
                 continue;
             }
@@ -736,7 +773,9 @@ class ComputerFormationTransferStrategyDataService {
             // CM23 2026-09-28: same fair rules as every other bid (running auction, outbid
             // the leader, free agents via hand money, salary minimum, real budget,
             // anti-collusion, outbid message for users).
-            $placed = ComputerTransfersDataService::placeFairComputerBid($websoccer, $db, $teamId, $player, 'cpu_formation');
+            ComputerTransfersDataService::setBidStyleBonus(($styleFit >= ComputerTransfersDataService::STYLE_FIT_GOOD) ? $styleFit * 0.01 : 0);
+            $placed = ComputerTransfersDataService::placeFairComputerBid($websoccer, $db, $teamId, $player, 'cpu_formation', 0, $urgency);
+            ComputerTransfersDataService::setBidStyleBonus(0);
             if ($dlog) {
                 TransferDecisionLogDataService::record($dlog, $player, $placed > 0 ? 'bid' : 'bid_rejected',
                     array_merge($logExtra, ComputerTransfersDataService::getLastBidInfo()));
@@ -788,6 +827,13 @@ class ComputerFormationTransferStrategyDataService {
         $needB = isset($b['cpu_formation_need']) ? (int) $b['cpu_formation_need'] : 0;
         if ($needA !== $needB) {
             return ($needA > $needB) ? -1 : 1;
+        }
+
+        // CM23 Task 1209: bei gleicher Positionspassung zuerst Spieler, die zum Stil des Vereins passen
+        $styleA = isset($a['cpu_style_fit']) ? (int) $a['cpu_style_fit'] : 0;
+        $styleB = isset($b['cpu_style_fit']) ? (int) $b['cpu_style_fit'] : 0;
+        if ($styleA !== $styleB) {
+            return ($styleA > $styleB) ? -1 : 1;
         }
 
         return 0;

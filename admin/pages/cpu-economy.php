@@ -94,6 +94,34 @@ Jeder CPU-Verein startet mit seinem berechneten Startkapital. Echtes Konto, Budg
 </form>
 <?php } ?>
 
+<?php // CM23 Task 1208: Saisonbudgets im Modus live
+if ($mode == 'live' && class_exists('ComputerEconomyManagerService')) {
+    $budgetRows = ComputerEconomyManagerService::getBudgetOverview($website, $db); ?>
+<h3>Saisonbudgets (live)</h3>
+<?php if (!count($budgetRows)) { ?>
+<p>Noch keine Budgets. Sie entstehen beim nächsten Tageslauf (reload_content, einmal täglich).</p>
+<?php } else { ?>
+<table class="table table-bordered table-striped table-condensed">
+    <thead><tr><th>Strategie</th><th>Vereine</th><th>Erwartete Einnahmen</th><th>Budget</th><th>Topf Gehalt</th><th>Topf Transfer</th><th>Topf Infrastruktur</th><th>Topf Jugend</th><th>Transfer netto ausgegeben</th><th>Infrastruktur ausgegeben</th><th>Kontostand gesamt</th><th>im Minus</th></tr></thead>
+    <tbody><?php foreach ($budgetRows as $row) { ?>
+        <tr>
+            <td><?php echo escapeOutput(isset($strategyLabels[$row['strategy']]) ? $strategyLabels[$row['strategy']] : $row['strategy']); ?></td>
+            <td><?php echo (int) $row['clubs']; ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['expected']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['total']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['pot_salary']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['pot_transfer']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['pot_infra']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['pot_youth']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['spent_transfer']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['spent_infra']); ?></td>
+            <td style="text-align:right"><?php echo ceMoney($row['cash']); ?></td>
+            <td><?php echo (int) $row['negative']; ?></td>
+        </tr>
+    <?php } ?></tbody>
+</table>
+<?php } } ?>
+
 <?php if ($eval['clubs']) { $t = $eval['totals']; ?>
 
 <h3>Gesamt</h3>

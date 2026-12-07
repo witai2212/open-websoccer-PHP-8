@@ -1,4 +1,5 @@
 <?php
+// CM23 | 2026-09-09 | Revision 1 | CPU transfer offer generation fix
 
 class ComputerTransfersDataService {
 
@@ -28,6 +29,7 @@ class ComputerTransfersDataService {
     CONST MAX_OFFER_DEVIATION = 1.15;
 
     private static $logger;
+    private static $lastBid = array('reject_reason' => '', 'amount' => 0, 'hand_money' => 0, 'salary' => 0, 'offer_id' => 0, 'is_raise' => 0);
 
     public static function setLogger($logger) {
         self::$logger = $logger;
@@ -102,61 +104,315 @@ class ComputerTransfersDataService {
 			$transferNeeds = self::getPositionNeeds($positionsCount);
 			$traitNeeds = self::getTraitNeedsForTeam($websoccer, $db, $teamId);
 			$playersOnMarket = self::getPlayersOnTransferMarket($websoccer, $db);
+			$ownOffers = self::getTeamComputerOfferPlayerIds($websoccer, $db, $teamId);
+
+			// CM23 2026-10-12: Entscheidungs-Log (Kontext + Gebote + Stichprobe der Alternativen)
+			$dlog = class_exists('TransferDecisionLogDataService')
+				? TransferDecisionLogDataService::begin($websoccer, $db, 'cpu_main', $teamId, array(
+					'active_offers' => $currentOffers,
+					'market_size' => count($playersOnMarket),
+					'trait_needs' => is_array($traitNeeds) ? count($traitNeeds) : 0))
+				: null;
 
 			foreach ($playersOnMarket as $player) {
 				if ($player['transfermarkt'] == '1') {
 					if ((int) $player['verein_id'] === (int) $teamId) continue;
-					if (self::hasComputerOfferForPlayer($websoccer, $db, $teamId, $player['id'])) continue;
-					if ($currentOffers >= $maxOffersPerTeam) break;
-					$traitNeedScore = self::scorePlayerForTraitNeeds($websoccer, $db, $player, $traitNeeds);
-					if (!self::positionFitsTransferNeeds($player, $transferNeeds, $squad, $traitNeedScore)) continue;
 
-				    $playerId = $player['id'];
-
-				    $attributes['w_passing'] = $player['w_passing'];
-				    $attributes['shooting'] = $player['shooting'];
-				    $attributes['heading'] = $player['heading'];
-				    $attributes['tackling'] = $player['tackling'];
-				    $attributes['freekick'] = $player['freekick'];
-				    $attributes['pace'] = $player['pace'];
-				    $attributes['creativity'] = $player['creativity'];
-				    $attributes['influence'] = $player['influence'];
-				    $attributes['flair'] = $player['flair'];
-				    $attributes['penalty'] = $player['penalty'];
-				    $attributes['penalty_killing'] = $player['penalty_killing'];
-
-					$playerStrength = PlayersStrengthDataService::calculatePlayerStrength2($websoccer, $db, $playerId);
-
-					// Check if player's strength is within the acceptable range
-					if (!self::isStrengthWithinRange($playerStrength, $teamStrength)) continue;
-
-					// Calculate bid amount and salary. Skip players whose minimum bid is outside
-					// the accepted computer-offer market value range.
-					$bidAmount = self::calculateBidAmount($player, $traitNeedScore);
-					if ($bidAmount <= 0) {
+					// CM23 2026-09-28: like a user, a CPU club may raise its own bid once it has
+					// been outbid. A raise does not count as an additional active offer.
+					$hasOwnOffer = isset($ownOffers[(int) $player['id']]);
+					if (!$hasOwnOffer && $currentOffers >= $maxOffersPerTeam) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_team_offer_limit');
 						continue;
 					}
-					$salaryAmount = self::calculateSalary($player);
-					$goalAmount = self::calculateGoal($player);
 
-					// Place bid if the team has enough budget
-					if ($bidAmount <= $budget) {
+					$traitNeedScore = self::scorePlayerForTraitNeeds($websoccer, $db, $player, $traitNeeds);
+					$logExtra = array('trait_need_score' => $traitNeedScore);
+					if (!self::positionFitsTransferNeeds($player, $transferNeeds, $squad, $traitNeedScore)) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_position', $logExtra);
+						continue;
+					}
 
-						$offersForPlayerId = self::countOffersForPlayerId($websoccer, $db, $player['id']);
-						if ($offersForPlayerId < $maxOffersPerPlayer) {
+					// Compare like with like. The squad average above uses the four current
+					// core values, therefore a market candidate must use the same scale.
+					// calculatePlayerStrength2() additionally multiplies by the remaining
+					// contract duration and made otherwise suitable players appear too weak.
+					$playerStrength = self::calculatePlayerStrengthX($player);
 
-							self::placeBid($websoccer, $db, $teamId, $player['id'], $bidAmount, $now, $salaryAmount, $goalAmount);
-							self::deleteTooManyOffers($websoccer, $db, $maxOffersPerPlayer);
-							self::deleteTooManyTeamOffers($websoccer, $db, $maxOffersPerTeam);
-							$currentOffers++;
-							if ($currentOffers >= $maxOffersPerTeam) break;
-						} else {
-							self::deleteTooManyOffers($websoccer, $db, $maxOffersPerPlayer);
-						}
+					// Check if player's strength is within the acceptable range
+					if (!self::isStrengthWithinRange($playerStrength, $teamStrength)) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_strength', $logExtra);
+						continue;
+					}
+
+					if (!$hasOwnOffer && self::countOffersForPlayerId($websoccer, $db, $player['id']) >= $maxOffersPerPlayer) {
+						if ($dlog) TransferDecisionLogDataService::record($dlog, $player, 'skip_player_offer_limit', $logExtra);
+						continue;
+					}
+
+					// All fairness rules (running auction, outbid the leader, same salary minimum,
+					// same budget and anti-collusion checks as users) live in placeFairComputerBid().
+					$placed = self::placeFairComputerBid($websoccer, $db, $teamId, $player, 'cpu_main', $traitNeedScore);
+					if ($dlog) {
+						TransferDecisionLogDataService::record($dlog, $player, $placed > 0 ? 'bid' : 'bid_rejected',
+							array_merge($logExtra, self::getLastBidInfo()));
+					}
+					if ($placed > 0 && !$hasOwnOffer) {
+						$ownOffers[(int) $player['id']] = true;
+						self::deleteTooManyOffers($websoccer, $db, $maxOffersPerPlayer);
+						self::deleteTooManyTeamOffers($websoccer, $db, $maxOffersPerTeam);
+						$currentOffers++;
 					}
 				}
 			}
+
+			if ($dlog) TransferDecisionLogDataService::commit($websoccer, $db, $dlog);
 		}
+	}
+
+	/**
+	 * CM23 2026-09-28 | Fair CPU bid. A CPU club follows the same rules as a user:
+	 *  - only while the auction is running (users get "auction ended" afterwards),
+	 *  - must beat the current leader under the shared ranking
+	 *    (TransfermarketDataService::getBidRankingOrderSql()),
+	 *  - free agents: hand money + contract, never a transfer fee (a fee would rank the bid
+	 *    but is never charged for a player without club),
+	 *  - salary and goal bonus at least +10 % (TransferBidController minimum),
+	 *  - real budget (no factor) minus own leading bids, plus the salary reserve check,
+	 *  - max. transactions between the two clubs within 30 days,
+	 *  - transfer blockade and partnership first option.
+	 * The leader that has been outbid is informed via TransferMessagesDataService.
+	 *
+	 * @return int offered value (fee + hand money), 0 if no bid was placed.
+	 */
+	public static function placeFairComputerBid(WebSoccer $websoccer, DbConnection $db, $teamId, $player, $source = 'cpu_main', $traitNeedScore = 0) {
+		self::$lastBid = array('reject_reason' => '', 'amount' => 0, 'hand_money' => 0, 'salary' => 0, 'offer_id' => 0, 'is_raise' => 0);
+		$prefix = $websoccer->getConfig('db_prefix');
+		$now = $websoccer->getNowAsTimestamp();
+		$teamId = (int) $teamId;
+		$playerId = (int) $player['id'];
+		$sellerClubId = (int) $player['verein_id'];
+
+		// 1) auction must still be running
+		if ((string) $player['transfermarkt'] !== '1' || (int) $player['transfer_ende'] <= $now) {
+			return self::rejectBid('auction_closed');
+		}
+		if ($sellerClubId === $teamId || $playerId < 1) {
+			return self::rejectBid('invalid');
+		}
+
+		// 2) same blocking rules as for users
+		if (TransferBlockadeDataService::isBlocked($websoccer, $db, $playerId)) {
+			return self::rejectBid('blocked');
+		}
+		if (class_exists('ClubPartnershipDataService')) {
+			$firstOptionLock = ClubPartnershipDataService::getProfessionalFirstOptionLock($websoccer, $db, $playerId, $teamId);
+			if ($firstOptionLock && (!isset($firstOptionLock['can_use']) || $firstOptionLock['can_use'] !== '1')) {
+				return self::rejectBid('first_option_lock');
+			}
+		}
+
+		// 3) anti-collusion limit (users: transfermarket_max_transactions_between_users)
+		if ($sellerClubId > 0) {
+			$sellerUserId = self::getClubUserId($websoccer, $db, $sellerClubId);
+			$maxTransactions = self::getOptionalConfigInt($websoccer, 'transfermarket_max_transactions_between_users', 0);
+			if ($maxTransactions > 0) {
+				$transactions = TransfermarketDataService::getTransactionsBetweenUsersOrClubs(
+					$websoccer, $db, $sellerUserId, 0, $sellerClubId, $teamId);
+				if ($transactions >= $maxTransactions) {
+					return self::rejectBid('too_many_transactions');
+				}
+			}
+		}
+
+		// 4) own existing offer: a leading club does not bid against itself
+		$previousHighest = TransfermarketDataService::getHighestBidForPlayer($websoccer, $db, $playerId);
+		if (isset($previousHighest['bid_id']) && (int) $previousHighest['team_id'] === $teamId) {
+			return self::rejectBid('already_leading');
+		}
+		$existingOfferId = self::getOwnComputerOfferId($websoccer, $db, $teamId, $playerId);
+
+		// 5) contract: same minimum as users (+10 %), CPU adds 0-10 % on top
+		$salary = (int) ceil((int) $player['vertrag_gehalt'] * (110 + rand(0, 10)) / 100);
+		$goalBonus = min(32767, (int) ceil((int) $player['vertrag_torpraemie'] * (110 + rand(0, 10)) / 100));
+		$contractMatches = 60;
+
+		$amount = 0;
+		$handMoney = 0;
+
+		if ($sellerClubId > 0) {
+			// contracted player: transfer fee must beat the leader
+			$range = self::getComputerBidRange($player, $traitNeedScore);
+			if ($range === null) {
+				return self::rejectBid('price_above_cpu_range');
+			}
+			$amount = (int) self::randomMoneyInRange($range['min'], $range['max']);
+			if (isset($previousHighest['bid_id'])) {
+				$required = (int) $previousHighest['amount'] + self::getMinimumRaise((int) $previousHighest['amount']);
+				if ($amount < $required) {
+					if ($required > $range['max']) {
+						return self::rejectBid('outbid_too_expensive');
+					}
+					$amount = (int) (ceil($required / 100) * 100);
+				}
+			}
+		} else {
+			// free agent: hand money + contract value must beat the leader
+			$marketValue = isset($player['marktwert']) ? (float) $player['marktwert'] : 0;
+			if ($marketValue <= 0) {
+				return self::rejectBid('no_market_value');
+			}
+			$maxHandMoney = (int) floor($marketValue * 0.12);
+			$handMoney = (int) self::randomMoneyInRange($marketValue * 0.03, $marketValue * 0.08);
+			$goalFactor = in_array($player['position'], array('Mittelfeld', 'Sturm'), true) ? 10 : 0;
+			if (isset($previousHighest['bid_id'])) {
+				$leaderValue = (int) $previousHighest['hand_money']
+					+ (int) $previousHighest['contract_matches'] * (int) $previousHighest['contract_salary']
+					+ $goalFactor * (int) $previousHighest['contract_goalbonus'];
+				$ownContractValue = $contractMatches * $salary + $goalFactor * $goalBonus;
+				$requiredHandMoney = $leaderValue - $ownContractValue + 100;
+				if ($handMoney < $requiredHandMoney) {
+					if ($requiredHandMoney > $maxHandMoney) {
+						return self::rejectBid('outbid_too_expensive');
+					}
+					$handMoney = (int) (ceil($requiredHandMoney / 100) * 100);
+				}
+			}
+		}
+
+		if ($amount + $handMoney <= 0 && $sellerClubId > 0) {
+			return self::rejectBid('zero_bid');
+		}
+
+		// 6) budget: identical rules to TransferBidController
+		$budget = self::getTeamBudget($websoccer, $db, $teamId);
+		$salarySum = self::getTeamSalarySum($websoccer, $db, $teamId);
+		if ($budget < ($salarySum + $salary) * 2) {
+			return self::rejectBid('salary_budget');
+		}
+		$committed = self::getCommittedLeadingBids($websoccer, $db, $teamId, $playerId);
+		if (($amount + $handMoney + $committed) >= $budget) {
+			return self::rejectBid('budget');
+		}
+
+		// 7) save (insert or raise own offer, like TransferBidController::saveBid)
+		$columns = array(
+			'spieler_id' => $playerId,
+			'verein_id' => $teamId,
+			'datum' => $now,
+			'abloese' => (string) $amount,
+			'handgeld' => (string) $handMoney,
+			'vertrag_spiele' => $contractMatches,
+			'vertrag_gehalt' => $salary,
+			'vertrag_torpraemie' => (string) $goalBonus,
+			'ishighest' => '0'
+		);
+		$table = $prefix . '_transfer_angebot';
+		if ($existingOfferId > 0) {
+			$db->queryUpdate($columns, $table, 'id = %d', $existingOfferId);
+			$offerId = $existingOfferId;
+		} else {
+			$db->queryInsert($columns, $table);
+			$offerId = (int) $db->getLastInsertedId();
+		}
+
+		self::$lastBid = array('reject_reason' => '', 'amount' => (int) $amount, 'hand_money' => (int) $handMoney,
+			'salary' => (int) $salary, 'offer_id' => (int) $offerId, 'is_raise' => $existingOfferId > 0 ? 1 : 0);
+
+		echo "- BID (". $source ."): ". $playerId ." fee ". $amount ." hand ". $handMoney ."\n";
+
+		if (class_exists('TransferAuditDataService')) {
+			TransferAuditDataService::logOfferPlaced($websoccer, $db, $playerId, $teamId, $source, $offerId);
+		}
+
+		// 8) ishighest + "outbid" message for a human leader
+		TransfermarketDataService::refreshHighestBid($websoccer, $db, $playerId, $previousHighest);
+
+		$playerData = PlayersDataService::getPlayerById($websoccer, $db, $playerId);
+		if (!empty($playerData['team_user_id'])) {
+			TransferMessagesDataService::createOfferReceived(
+				$websoccer,
+				$db,
+				$playerData['team_user_id'],
+				$playerId,
+				$teamId,
+				$playerData['team_id'],
+				$amount,
+				array(
+					'hand_money' => (int) $handMoney,
+					'contract_matches' => $contractMatches,
+					'contract_salary' => (int) $salary,
+					'contract_goal_bonus' => (int) $goalBonus
+				)
+			);
+		}
+
+		return $amount + $handMoney;
+	}
+
+	/**
+	 * CM23 2026-10-12 | Ergebnis des letzten placeFairComputerBid()-Aufrufs fuer das Entscheidungs-Log:
+	 * reject_reason ('' = Gebot abgegeben), amount, hand_money, salary, offer_id, is_raise.
+	 */
+	public static function getLastBidInfo() {
+		return self::$lastBid;
+	}
+
+	private static function rejectBid($reason) {
+		self::$lastBid['reject_reason'] = (string) $reason;
+		return 0;
+	}
+
+	private static function getMinimumRaise($currentAmount) {
+		// at least 1 % or 100, rounded to full hundreds
+		return (int) max(100, ceil(($currentAmount * 0.01) / 100) * 100);
+	}
+
+	private static function getTeamComputerOfferPlayerIds(WebSoccer $websoccer, DbConnection $db, $teamId) {
+		$query = "SELECT spieler_id FROM ". $websoccer->getConfig('db_prefix') ."_transfer_angebot
+				  WHERE verein_id = '". (int) $teamId ."' AND (user_id IS NULL OR user_id <= 0)";
+		$result = $db->executeQuery($query);
+		$ids = array();
+		while ($row = $result->fetch_assoc()) {
+			$ids[(int) $row['spieler_id']] = true;
+		}
+		$result->free();
+		return $ids;
+	}
+
+	private static function getOwnComputerOfferId(WebSoccer $websoccer, DbConnection $db, $teamId, $playerId) {
+		$query = "SELECT id FROM ". $websoccer->getConfig('db_prefix') ."_transfer_angebot
+				  WHERE verein_id = '". (int) $teamId ."' AND spieler_id = '". (int) $playerId ."'
+				    AND (user_id IS NULL OR user_id <= 0)
+				  ORDER BY datum DESC, id DESC LIMIT 1";
+		$result = $db->executeQuery($query);
+		$row = $result->fetch_assoc();
+		$result->free();
+		return isset($row['id']) ? (int) $row['id'] : 0;
+	}
+
+	private static function getClubUserId(WebSoccer $websoccer, DbConnection $db, $clubId) {
+		$result = $db->executeQuery("SELECT user_id FROM ". $websoccer->getConfig('db_prefix') ."_verein WHERE id = '". (int) $clubId ."' LIMIT 1");
+		$row = $result->fetch_assoc();
+		$result->free();
+		return isset($row['user_id']) ? (int) $row['user_id'] : 0;
+	}
+
+	private static function getTeamSalarySum(WebSoccer $websoccer, DbConnection $db, $teamId) {
+		$result = $db->executeQuery("SELECT COALESCE(SUM(vertrag_gehalt), 0) AS salary_sum FROM ". $websoccer->getConfig('db_prefix') ."_spieler WHERE verein_id = '". (int) $teamId ."'");
+		$row = $result->fetch_assoc();
+		$result->free();
+		return (int) $row['salary_sum'];
+	}
+
+	private static function getCommittedLeadingBids(WebSoccer $websoccer, DbConnection $db, $teamId, $excludePlayerId) {
+		$result = $db->executeQuery("SELECT COALESCE(SUM(COALESCE(abloese,0)) + SUM(handgeld), 0) AS committed
+				FROM ". $websoccer->getConfig('db_prefix') ."_transfer_angebot
+				WHERE verein_id = '". (int) $teamId ."' AND ishighest = '1'
+				  AND spieler_id <> '". (int) $excludePlayerId ."'");
+		$row = $result->fetch_assoc();
+		$result->free();
+		return (int) $row['committed'];
 	}
 
 
@@ -206,7 +462,9 @@ class ComputerTransfersDataService {
         $budget = $result->fetch_array();
         $result->free();
 
-        return $budget['finanz_budget']*100;
+        // CM23 2026-09-28: transfer fees and finanz_budget use the same unit.
+        // The former factor 100 gave CPU clubs a hundredfold budget compared to users.
+        return (int) $budget['finanz_budget'];
 
     }
 
@@ -258,6 +516,7 @@ class ComputerTransfersDataService {
         $query = "
             SELECT * FROM ". $websoccer->getConfig('db_prefix') ."_spieler
             WHERE transfermarkt = '1'
+              AND transfer_ende > '". (int) $websoccer->getNowAsTimestamp() ."'
               AND transfer_blocked_until <= '". (int) $websoccer->getNowAsTimestamp() ."'";
         $result = $db->executeQuery($query);
 
@@ -313,12 +572,24 @@ class ComputerTransfersDataService {
     }
 
     private static function calculateBidAmount($player, $traitNeedScore = 0) {
+        $range = self::getComputerBidRange($player, $traitNeedScore);
+        if ($range === null) {
+            return 0;
+        }
+        return self::randomMoneyInRange($range['min'], $range['max']);
+    }
+
+    /**
+     * Range a CPU club is willing to pay as transfer fee, or null if the seller's
+     * minimum bid is above that range.
+     */
+    private static function getComputerBidRange($player, $traitNeedScore = 0) {
 
         $marketValue = isset($player['marktwert']) ? (float) $player['marktwert'] : 0;
         $minimumBid = isset($player['transfer_mindestgebot']) ? (float) $player['transfer_mindestgebot'] : 0;
 
         if ($marketValue <= 0) {
-            return ($minimumBid > 0) ? self::roundMoney($minimumBid) : 0;
+            return ($minimumBid > 0) ? array('min' => $minimumBid, 'max' => $minimumBid) : null;
         }
 
         $range = self::getComputerMarketValueRange($marketValue);
@@ -333,17 +604,17 @@ class ComputerTransfersDataService {
         // Never let a CPU bid become silly. If the seller's minimum bid is above
         // the maximum accepted CPU range, the computer club simply skips the player.
         if ($minimumBid > $range['max']) {
-            return 0;
+            return null;
         }
 
         $minOffer = max($range['min'], $minimumBid);
         $maxOffer = $range['max'];
 
         if ($minOffer > $maxOffer) {
-            return 0;
+            return null;
         }
 
-        return self::randomMoneyInRange($minOffer, $maxOffer);
+        return array('min' => $minOffer, 'max' => $maxOffer);
     }
 
     private static function getComputerMarketValueRange($marketValue) {
@@ -389,49 +660,6 @@ class ComputerTransfersDataService {
         $adjustGoal = $baseGoal * (rand(-10, 10) / 100);
 
         return $baseGoal + $adjustGoal;
-    }
-
-    private static function placeBid(WebSoccer $websoccer, DbConnection $db, $teamId, $playerId, $bidAmount, $now, $salaryAmount, $goalAmount) {
-
-        if (TransferBlockadeDataService::isBlocked($websoccer, $db, $playerId)) {
-            return;
-        }
-
-        if (class_exists('ClubPartnershipDataService')) {
-            $firstOptionLock = ClubPartnershipDataService::getProfessionalFirstOptionLock($websoccer, $db, $playerId, $teamId);
-            if ($firstOptionLock && (!isset($firstOptionLock['can_use']) || $firstOptionLock['can_use'] !== '1')) {
-                return;
-            }
-        }
-
-        // Handgeld is reserved for free transfers. A normal transfer-list bid pays a fee to the selling club.
-        $handgeld = 0;
-
-        $insStr = "INSERT INTO ". $websoccer->getConfig('db_prefix') . "_transfer_angebot
-                    (spieler_id, verein_id, user_id, abloese, handgeld, vertrag_spiele, datum, vertrag_gehalt, vertrag_torpraemie)
-                    VALUES ('$playerId', '$teamId', NULL, '$bidAmount', '$handgeld', '60', '$now', '$salaryAmount', '$goalAmount')";
-        $db->executeQuery($insStr);
-
-        echo"- BID: ". $playerId ."\n";
-
-		$playerData = PlayersDataService::getPlayerById($websoccer, $db, $playerId);
-		if ($playerData["team_user_id"] > 0) {
-			TransferMessagesDataService::createOfferReceived(
-				$websoccer,
-				$db,
-				$playerData["team_user_id"],
-				$playerId,
-				$teamId,
-				$playerData["team_id"],
-				$bidAmount,
-				array(
-					"hand_money" => (int) $handgeld,
-					"contract_matches" => 60,
-					"contract_salary" => (int) $salaryAmount,
-					"contract_goal_bonus" => (int) $goalAmount
-				)
-			);
-		}
     }
 
     private static function manageTransferList(WebSoccer $websoccer, DbConnection $db, $teamId, $squad) {
@@ -1492,21 +1720,23 @@ class ComputerTransfersDataService {
     ) {
         $table = $websoccer->getConfig('db_prefix') . "_transfer_angebot";
 
-        $query = "SELECT id
+        $query = "SELECT id, spieler_id
                   FROM ". $table ."
                   WHERE (user_id IS NULL OR user_id <= 0)
                     AND ". $where ."
-                  ORDER BY abloese DESC, datum DESC, id DESC";
+                  ORDER BY (COALESCE(abloese,0) + handgeld) DESC, datum DESC, id DESC";
         $result = $db->executeQuery($query);
 
         $position = 0;
         $deleteIds = array();
+        $affectedPlayers = array();
 
         while ($row = $result->fetch_assoc()) {
             $position++;
 
             if ($position > (int) $limit) {
                 $deleteIds[] = (int) $row['id'];
+                $affectedPlayers[(int) $row['spieler_id']] = true;
             }
         }
         $result->free();
@@ -1516,6 +1746,10 @@ class ComputerTransfersDataService {
                 "DELETE FROM ". $table ."
                  WHERE id IN (". implode(',', $deleteIds) .")"
             );
+            // keep ishighest correct (the users' budget check relies on it)
+            foreach (array_keys($affectedPlayers) as $playerId) {
+                TransfermarketDataService::updateHighestOffer($websoccer, $db, $playerId);
+            }
         }
     }
 
@@ -1557,7 +1791,7 @@ class ComputerTransfersDataService {
                           WHERE spieler_id='". (int) $pair['spieler_id'] ."'
                             AND verein_id='". (int) $pair['verein_id'] ."'
                             AND (user_id IS NULL OR user_id <= 0)
-                          ORDER BY abloese DESC, datum DESC, id DESC";
+                          ORDER BY (COALESCE(abloese,0) + handgeld) DESC, datum DESC, id DESC";
             $pairResult = $db->executeQuery($pairQuery);
 
             $keepFirst = true;
@@ -1606,6 +1840,9 @@ class ComputerTransfersDataService {
         while ($player = $result->fetch_assoc()) {
 
             echo"447: deleting offer if not on TL: ". $player['spieler_id'] ."\n";
+            if (class_exists('TransferAuditDataService')) {
+                TransferAuditDataService::logOffersBeforeDelete($websoccer, $db, $player['spieler_id'], 'not_on_tl');
+            }
             ComputerTransfersDataService::deleteOfferByPlayerId(
                 $websoccer,
                 $db,
@@ -1621,10 +1858,17 @@ class ComputerTransfersDataService {
 
 	    $now = $websoccer->getNowAsTimestamp();
 
-	    $sqlStr = "SELECT id
-                FROM ". $websoccer->getConfig('db_prefix') ."_spieler
-                WHERE transfermarkt='1'
-                  AND transfer_ende<$now";
+	    // CM23 2026-09-28: only listings WITHOUT bids. Auctions with bids are resolved by
+	    // TransfermarketDataService::executeOpenTransfers(); deleting them here killed
+	    // user and CPU bids without a transfer.
+	    $sqlStr = "SELECT S.id
+                FROM ". $websoccer->getConfig('db_prefix') ."_spieler AS S
+                WHERE S.transfermarkt='1'
+                  AND S.transfer_ende<$now
+                  AND NOT EXISTS (
+                      SELECT 1 FROM ". $websoccer->getConfig('db_prefix') ."_transfer_angebot AS A
+                      WHERE A.spieler_id = S.id
+                  )";
 	    $result = $db->executeQuery($sqlStr);
 
 	    while ($player = $result->fetch_assoc()) {

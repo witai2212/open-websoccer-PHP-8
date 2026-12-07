@@ -72,4 +72,6 @@
 	
 	<message id="entity_club_finanz_bilanz_summe">Balance-sheet total</message>
 	
+    <message id="entity_club_formation">Default formation</message>
+    <message id="entity_club_formation_help">Internal formation format: defence-DM-midfield-AM-attack-wide attack, e.g. 4-0-4-0-2-0 for 4-4-2.</message>
 </messages>

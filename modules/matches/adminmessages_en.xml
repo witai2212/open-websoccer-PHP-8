@@ -69,4 +69,8 @@
     <message id="match_manage_complete_computetickets">Calculate ticket sales.</message>
     <message id="match_manage_complete_button">Complete match</message>
     <message id="match_manage_complete_success">The match was completed successfully.</message>
+    <message id="match_manage_complete_cupwinner">Advances if level</message>
+    <message id="match_manage_complete_cupwinner_none">– choose if the tie is level –</message>
+    <message id="match_manage_complete_cupwinner_help">Only needed if the knock-out match (or both legs together) ends level. Ignored otherwise.</message>
+    <message id="match_manage_complete_cupwinner_required">The knock-out tie is level. Please choose who advances. The match was not completed.</message>
 </messages>

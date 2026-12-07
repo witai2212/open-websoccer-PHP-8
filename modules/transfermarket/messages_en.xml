@@ -103,6 +103,8 @@
     <message id="precontract_offer_success">The contract offer has been submitted. The player is reviewing all offers.</message>
     <message id="precontract_not_eligible">The player cannot yet be approached for next season.</message>
     <message id="precontract_accepted">{player} has accepted your contract for next season.</message>
+    <message id="precontract_extension_blocked_open_offers">Extension blocked: other clubs have made pre-contract offers for this player. The player will decide on these offers first.</message>
+    <message id="precontract_open_offers_hint">%d pre-contract offer(s) – extension blocked</message>
     <message id="precontract_locked">The player has already signed for another club for next season.</message>
     <message id="precontract_player_button">Approach for next season</message>
     <message id="precontract_outgoing_hint">Joins %s next season</message>
@@ -124,4 +126,6 @@
     <message id="transfermarket_no_own_listed_players">No player from your club is currently on the transfer list.</message>
     <message id="transfermarket_myoffers_moved">The offer overview has been integrated into the transfer market.</message>
     <message id="transfermarket_open_myoffers">Open my offers</message>
+    <message id="transfer_blockade_active">A transfer block of %d calendar day(s) still applies to this player. He may not be sold, transfer-listed or signed. A loan is still possible.</message>
+    <message id="transfer_blocked_player_on_loan">This player is on loan. He may not be sold or transfer-listed, and no bids are possible.</message>
 </messages>

@@ -39,4 +39,9 @@
     
     <message id="messages_new_messages">Vous avez %d nouveaux messages</message>
     
+    <message id="messages_delete_multiple_confirm">Veux-tu vraiment supprimer définitivement les messages sélectionnés ?</message>
+    <message id="messages_delete_multiple_empty">Veuillez sélectionner au moins un message.</message>
+    <message id="messages_delete_multiple_success">%d message(s) supprimé(s)</message>
+    <message id="messages_delete_selected">Supprimer la sélection</message>
+    <message id="messages_select_all">Sélectionner tous les messages</message>
 </messages>

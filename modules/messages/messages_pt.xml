@@ -39,4 +39,9 @@
     
     <message id="messages_new_messages">Tem %d mensagens novas</message>
     
+    <message id="messages_delete_multiple_confirm">Queres mesmo eliminar definitivamente as mensagens selecionadas?</message>
+    <message id="messages_delete_multiple_empty">Seleciona pelo menos uma mensagem.</message>
+    <message id="messages_delete_multiple_success">%d mensagem(ns) eliminada(s)</message>
+    <message id="messages_delete_selected">Eliminar selecionadas</message>
+    <message id="messages_select_all">Selecionar todas as mensagens</message>
 </messages>

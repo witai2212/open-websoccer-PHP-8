@@ -1,0 +1,33 @@
+{% extends "base.twig" %}
+{% import "macros/messagebox.twig" as messagebox %}
+
+{% block page_title %}
+{{ i18n.getMessage("friendly-matchrequests-create_navlabel") }}
+{% endblock %}
+
+{% block page_content %}
+{% if dateOptions|length == 0 %}
+	{{ messagebox.box(i18n.getMessage("friendly_no_dates"), "", "warning") }}
+	<a href="{{ env.getInternalUrl("friendly-matchrequests") }}" class="btn">{{ i18n.getMessage('button_cancel') }}</a>
+{% else %}
+<p class="muted"><i class="icon-info-sign"></i> {{ i18n.getMessage("friendly_create_info") }}</p>
+<form class="form-horizontal" method="post">
+	<div class="control-group{% if validationMsg['matchdate'] is defined %} error{% endif %}">
+		<label class="control-label" for="matchdate"><strong>{{ i18n.getMessage("friendly_create_date") }}</strong></label>
+		<div class="controls">
+			<select name="matchdate" id="matchdate">
+				{% for value, label in dateOptions %}
+					<option value="{{ value }}"{% if env.getRequestParameter('matchdate') == value %} selected{% endif %}>{{ label }}</option>
+				{% endfor %}
+			</select>
+		</div>
+	</div>
+	<div class="form-actions">
+		<button type="submit" class="btn btn-primary">{{ i18n.getMessage('button_submit') }}</button>
+		<a href="{{ env.getInternalUrl("friendly-matchrequests") }}" class="btn">{{ i18n.getMessage('button_cancel') }}</a>
+	</div>
+	<input type="hidden" name="page" value="friendly-matchrequests"/>
+	<input type="hidden" name="action" value="create-friendly-match-request"/>
+</form>
+{% endif %}
+{% endblock %}

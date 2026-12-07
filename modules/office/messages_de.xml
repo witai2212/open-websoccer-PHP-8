@@ -6,7 +6,7 @@
     
     <message id="feature_requires_team">Sie müssen Manager eines Vereins sein, um diese Funktion benutzen zu können.</message>
     
-    <message id="myteam_navlabel">Mein Kader</message>
+    <message id="myteam_navlabel">Mannschaft</message>
     <message id="myteam_title">Meine Spieler</message>
     
     <message id="myteam_player_sell">Verkaufen</message>
@@ -170,4 +170,13 @@
     <message id="manager_notes_saving">Wird gespeichert ...</message>
     <message id="manager_notes_saved">Gespeichert.</message>
     <message id="manager_notes_save_error">Speichern fehlgeschlagen.</message>
+    <message id="dailybriefing_tile_team">Mannschaft</message>
+    <message id="dailybriefing_tile_team_nextmatch">Nächstes Spiel: %s</message>
+    <message id="dailybriefing_tile_team_nomatch">Kein Spiel angesetzt</message>
+    <message id="dailybriefing_tile_team_absent">%d verletzt, %d gesperrt</message>
+    <message id="dailybriefing_tile_transfers">Transfers</message>
+    <message id="dailybriefing_tile_transfers_value">%d offene Angebote</message>
+    <message id="dailybriefing_tile_transfers_detail">%d offene Leihanfragen</message>
+    <message id="dailybriefing_tile_finance">Finanzen</message>
+    <message id="dailybriefing_tile_finance_detail">Aktueller Kontostand</message>
 </messages>

@@ -103,6 +103,8 @@
     <message id="precontract_offer_success">Das Vertragsangebot wurde abgegeben. Der Spieler prüft alle Angebote.</message>
     <message id="precontract_not_eligible">Der Spieler kann noch nicht für die nächste Saison angesprochen werden.</message>
     <message id="precontract_accepted">{player} hat Ihren Vertrag für die nächste Saison angenommen.</message>
+    <message id="precontract_extension_blocked_open_offers">Verlängerung gesperrt: Für diesen Spieler liegen Vorvertragsangebote anderer Vereine vor. Der Spieler entscheidet zuerst über diese Angebote.</message>
+    <message id="precontract_open_offers_hint">%d Vorvertragsangebot(e) – Verlängerung gesperrt</message>
     <message id="precontract_locked">Der Spieler hat bereits bei einem anderen Verein für die nächste Saison unterschrieben.</message>
     <message id="precontract_player_button">Für nächste Saison ansprechen</message>
     <message id="precontract_outgoing_hint">Wechselt zur nächsten Saison zu %s</message>
@@ -125,4 +127,5 @@
     <message id="transfermarket_myoffers_moved">Die Angebotsübersicht wurde in den Transfermarkt integriert.</message>
     <message id="transfermarket_open_myoffers">Meine Angebote öffnen</message>
     <message id="transfer_blockade_active">Für diesen Spieler gilt noch eine Transferblockade von %d Kalendertag(en). Er darf nicht verkauft, auf die Transferliste gesetzt oder verpflichtet werden. Eine Leihe ist weiterhin möglich.</message>
+    <message id="transfer_blocked_player_on_loan">Dieser Spieler ist verliehen. Er darf weder verkauft noch auf die Transferliste gesetzt werden, und es sind keine Gebote möglich.</message>
 </messages>

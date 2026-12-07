@@ -1,0 +1,434 @@
+{% extends "base.twig" %}
+
+{% import "macros/statisticelements.twig" as statisticelements %}
+{% import "macros/playerlists.twig" as playerlists %}
+
+{% block page_title %}
+{{ player.player_firstname }} {% if player.player_pseudonym|length > 0 %}"{{ player.player_pseudonym }}" {% endif %}{{ player.player_lastname }}
+{% endblock %}
+
+{% block page_content %}
+
+{% if player.player_picture|length > 0 %}
+<div style="text-align: center; margin-bottom: 10px;">
+<img src="{{ env.getConfig("context_root") }}/uploads/player/{{ player.player_picture }}" class="img-rounded">
+</div>
+{% endif %}
+
+<style type="text/css">
+.cm23-talentbar { display: inline-block; white-space: nowrap; margin-right: 8px; vertical-align: middle; }
+.cm23-talentbar-segment { display: inline-block; width: 17px; height: 9px; margin-right: 2px; border: 1px solid #c9c9c9; background: #eeeeee; border-radius: 2px; }
+.cm23-talentbar-segment.is-filled { background: #4f8edc; border-color: #3675c5; }
+.cm23-talentbar-segment.is-estimate { background: #f4b350; border-color: #d7952c; }
+.cm23-talent-meta { display: block; margin-top: 3px; font-size: 12px; color: #777777; line-height: 1.35; }
+.cm23-talent-badge { display: inline-block; padding: 1px 6px; margin-right: 5px; border-radius: 9px; background: #f3f3f3; border: 1px solid #dddddd; font-size: 11px; color: #555555; }
+.cm23-partnership-box { margin-top: 10px; }
+.cm23-partnership-effects { margin: 5px 0 0 0; }
+.cm23-trait-label { display: inline-block; margin: 0 4px 4px 0; }
+</style>
+
+<ul class="nav nav-tabs" id="playerTab">
+  <li class="active"><a href="#general" data-toggle="tab">{{ i18n.getMessage("player_details_tab_general") }}</a></li>
+  <li><a href="#statistic" data-toggle="tab">{{ i18n.getMessage("player_details_tab_statistic") }}</a></li>
+  <li><a href="#history" data-toggle="tab">{{ i18n.getMessage("player_details_tab_history") }}</a></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane active" id="general">
+  
+  
+		<div class="row-fluid">
+			<div class="span6">
+			
+				<dl class="dl-horizontal">
+				  <dt>{{ i18n.getMessage("entity_player_position") }}</dt>
+				  <dd>{{ i18n.getMessage("player_position_" ~ player.player_position) }}</dd>
+				  
+				  {% if player.player_position_main|length > 0 %}
+				  <dt>{{ i18n.getMessage("entity_player_position_main") }}</dt>
+				  <dd>{{ i18n.getMessage("option_" ~ player.player_position_main) }}</dd>
+				  {% endif %}
+				  
+				  {% if player.player_position_second|length > 0 %}
+				  <dt>{{ i18n.getMessage("entity_player_position_second") }}</dt>
+				  <dd>{{ i18n.getMessage("option_" ~ player.player_position_second) }}</dd>
+				  {% endif %}
+				  
+				  <dt>{{ i18n.getMessage("entity_player_verein_id") }}</dt>
+				  <dd>
+				  {% if player.team_id > 0 %}
+				  	<a href="{{ env.getInternalUrl("team", "id=" ~ player.team_id) }}">{{ player.team_name }}</a>
+				  	
+				  	{% if player.lending_owner_id > 0 %}
+						<i class="icon-star-empty" title="{{ i18n.getMessage("lending_player_marker_tooltip") }}"></i></em>
+					{% endif %}
+				  {% else %}
+				  	-
+				  {% endif %}
+				  </dd>
+				  
+				  {% if player.lending_owner_id > 0 %}
+					  <dt>{{ i18n.getMessage("entity_player_lending_owner_id") }}</dt>
+					  <dd>
+					  	<a href="{{ env.getInternalUrl("team", "id=" ~ player.lending_owner_id) }}">{{ player.lending_owner_name }}</a>
+					  </dd>
+				  {% endif %}
+				  
+				  
+				  {% if env.getConfig('players_aging') == 'birthday' %}
+				  	<dt>{{ i18n.getMessage("entity_player_geburtstag") }}</dt>
+				  	<dd>{{ player.player_birthday|date(env.getConfig("date_format")) }} ({{ player.player_age }})</dd>
+				  {% else %}
+				  	<dt>{{ i18n.getMessage("entity_player_age") }}</dt>
+				  	<dd>{{ player.player_age }}</dd>
+				  {% endif %}
+				  
+				  <dt>{{ i18n.getMessage("entity_player_nation") }}</dt>
+				  {% set nationImg = skin.getImage("flags/players/" ~ player.player_nationality_filename ~ ".png") %}
+				  	{% if i18n.hasMessage("option_" ~ player.player_nationality_filename) %}
+						{% set countryLabel = i18n.getMessage("option_" ~ player.player_nationality_filename) %}
+					{% else %}
+						{% set countryLabel = player.player_nationality_filename %}
+					{% endif %}
+				  <dd>{% if nationImg %}<img src="{{ nationImg }}" title="{{ countryLabel }}" alt="{{ countryLabel }}" />{% else %}{{ countryLabel }}{% endif %}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_personality") }}</dt>
+				  <dd>{% if show_personality %}{{ i18n.getMessage("player_personality_" ~ player.player_personality) }}{% else %}{{ i18n.getMessage("player_personality_unknown") }}{% endif %}</dd>
+
+				  {% if show_traits is defined and show_traits %}
+				  <dt>{{ i18n.getMessage("player_traits_title") }}</dt>
+				  <dd>
+					{% if player.traits is defined and player.traits|length > 0 %}
+						{% for trait in player.traits %}
+							<span class="label label-info cm23-trait-label" title="{{ i18n.getMessage("player_trait_level_tooltip", trait.value) }}">{{ i18n.getMessage(trait.label_key) }} {{ trait.value }}/3</span>
+						{% endfor %}
+					{% else %}
+						<span class="muted">{{ i18n.getMessage("player_traits_none") }}</span>
+					{% endif %}
+				  </dd>
+				  {% endif %}
+				  
+				  <dt>{{ i18n.getMessage("entity_player_verletzt") }}</dt>
+				  <dd>{{ player.player_matches_injured  }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_gesperrt") }}</dt>
+				  <dd>{{ player.player_matches_blocked  }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_gesperrt_cups") }}</dt>
+				  <dd>{{ player.player_matches_blocked_cups  }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_gesperrt_nationalteam") }}</dt>
+				  <dd>{{ player.player_matches_blocked_nationalteam  }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  
+				</dl>
+		
+			</div>
+			<div class="span6">
+			
+				<dl class="dl-horizontal">
+				  <dt>{{ i18n.getMessage("entity_player_vertrag_gehalt") }}</dt>
+				  <dd>{{ player.player_contract_salary|number_format(0, ',', ' ')  }} {{ env.getConfig("game_currency") }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_vertrag_torpraemie") }}</dt>
+				  <dd>{{ player.player_contract_goalbonus|number_format(0, ',', ' ')  }} {{ env.getConfig("game_currency") }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("entity_player_vertrag_spiele") }}</dt>
+				  <dd>{{ player.player_contract_matches  }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  
+				  {% if player.lending_matches > 0 %}
+					  <dt>{{ i18n.getMessage("entity_player_lending_matches") }}</dt>
+					  <dd>{{ player.lending_matches }} {{ i18n.getMessage("player_details_unit_matches") }}</dd>
+				  {% endif %}
+				  
+				  <dt>{{ i18n.getMessage("entity_player_marktwert") }}</dt>
+				  <dd>{{ player.player_marketvalue|number_format(0, ',', ' ')  }} {{ env.getConfig("game_currency") }}</dd>
+				  {% if talent_visibility.show %}
+					<dt>{{ i18n.getMessage("entity_player_talent") }}</dt>
+					<dd>
+						{% if talent_visibility.mode == 'exact' or talent_visibility.mode == 'category' %}
+							<span class="cm23-talentbar" title="{{ i18n.getMessage(talent_visibility.label_key) }}">
+								{% for i in 1..5 %}
+									<span class="cm23-talentbar-segment{% if i <= talent_visibility.bar_value %} is-filled{% endif %}"></span>
+								{% endfor %}
+							</span>
+							<strong>{{ i18n.getMessage(talent_visibility.label_key) }}</strong>
+							{% if talent_visibility.mode == 'exact' %}<span class="muted">({{ talent_visibility.value }})</span>{% endif %}
+						{% elseif talent_visibility.mode == 'range' %}
+							<span class="cm23-talentbar" title="{{ talent_visibility.range_min }}–{{ talent_visibility.range_max }}">
+								{% for i in 1..5 %}
+									<span class="cm23-talentbar-segment{% if i >= talent_visibility.range_min_bar and i <= talent_visibility.range_max_bar %} is-estimate{% endif %}"></span>
+								{% endfor %}
+							</span>
+							<strong>{{ talent_visibility.range_min }}–{{ talent_visibility.range_max }}</strong>
+						{% else %}
+							<span class="cm23-talent-badge">{{ i18n.getMessage("player_talent_unknown") }}</span>
+						{% endif %}
+
+						<span class="cm23-talent-meta">
+							{% if talent_visibility.source_key|length > 0 %}
+								{{ i18n.getMessage(talent_visibility.source_key) }}
+							{% endif %}
+							{% if talent_visibility.scout_speciality|length > 0 %}
+								({{ i18n.getMessage("option_" ~ talent_visibility.scout_speciality) }})
+							{% endif %}
+							{% if talent_visibility.accuracy_key|length > 0 %}
+								<br>{{ i18n.getMessage("player_talent_accuracy_label") }}: {{ i18n.getMessage(talent_visibility.accuracy_key) }}
+							{% endif %}
+							{% if talent_visibility.hint_key|length > 0 %}
+								<br>{{ i18n.getMessage(talent_visibility.hint_key, i18n.getMessage("option_" ~ talent_visibility.required_position)) }}
+							{% endif %}
+						</span>
+					</dd>
+				  {% endif %}
+
+				</dl>
+			</div>
+		</div>  
+		
+		{% if talent_visibility.partnership|length > 0 %}
+			<div class="alert alert-info cm23-partnership-box">
+				<strong>{{ i18n.getMessage("player_partnership_active_title") }}</strong><br>
+				{{ i18n.getMessage("player_partnership_active_intro") }}
+				<strong>{{ talent_visibility.partnership.player_club_name }}</strong>
+				({{ i18n.getMessage(talent_visibility.partnership.player_club_role_key) }})
+				{{ i18n.getMessage("player_partnership_active_with") }}
+				{{ i18n.getMessage(talent_visibility.partnership.user_club_role_key) }}.
+				<ul class="cm23-partnership-effects">
+					{% if talent_visibility.partnership.shared_scouting == '1' %}<li>{{ i18n.getMessage("player_partnership_effect_shared_scouting") }}</li>{% endif %}
+					{% if talent_visibility.partnership.preferred_loans == '1' %}<li>{{ i18n.getMessage("player_partnership_effect_preferred_loans") }}</li>{% endif %}
+					{% if talent_visibility.partnership.first_option == '1' %}<li>{{ i18n.getMessage("player_partnership_effect_first_option") }}</li>{% endif %}
+					{% if talent_visibility.partnership.development_bonus_percent > 0 %}<li>{{ i18n.getMessage("player_partnership_effect_development_bonus", talent_visibility.partnership.development_bonus_percent) }}</li>{% endif %}
+				</ul>
+			</div>
+		{% endif %}
+		
+        {% if accepted_precontract.id is defined %}
+            <div class="alert alert-warning">{{ i18n.getMessage("precontract_outgoing_hint", accepted_precontract.destination_team_name) }}</div>
+        {% elseif my_precontract_offer.id is defined and my_precontract_offer.status == 'open' %}
+            <div class="alert alert-info">
+                {{ i18n.getMessage("precontract_own_offer_open") }}
+                <a class="btn btn-mini" href="{{ env.getInternalUrl("player-precontract", "id=" ~ player.player_id) }}">{{ i18n.getMessage("precontract_adjust_offer") }}</a>
+            </div>
+        {% elseif precontract_eligible and env.getUser().getClubId() > 0 and env.getUser().getClubId() != player.team_id %}
+            <p><a class="btn btn-primary" href="{{ env.getInternalUrl("player-precontract", "id=" ~ player.player_id) }}"><i class="icon-briefcase icon-white"></i> {{ i18n.getMessage("precontract_player_button") }}</a></p>
+        {% endif %}
+
+		{% if env.getConfig("transfermarket_enabled") and player.player_transfermarket > 0 %}
+			<div class="alert alert-info">
+			<p>{{ i18n.getMessage("player_details_avaiable_on_transfermarket") }}</p>
+			{% if env.getUser().getClubId() != player.team_id %}
+				<p><a class="btn btn-mini" href="{{ env.getInternalUrl("transfer-bid", "id=" ~ player.player_id) }}"><i class="icon-hand-up"></i> {{ i18n.getMessage("transfermarket_bid") }}</a></p>
+			{% endif %}
+			</div>
+		{% elseif player.player_unsellable > 0 %}
+			<div class="alert">
+			<p>{{ i18n.getMessage("player_details_unsellable") }}</p>
+			</div>
+		{% elseif player.lending_owner_id == 0 and player.lending_fee > 0 and env.getConfig("lending_enabled") %}
+			<div class="alert alert-info">
+			<p>{{ i18n.getMessage("lending_player_lendable_info", player.lending_fee|number_format(0, ',', ' ') ~ " " ~ env.getConfig("game_currency"))|raw }}</p>
+			{% if env.getUser().getClubId() != player.team_id %}
+				<p><a class="btn btn-mini" href="{{ env.getInternalUrl("borrow-player", "id=" ~ player.player_id) }}"><i class="icon-share-alt"></i> {{ i18n.getMessage("lending_player_hire_button") }}</a></p>
+			{% endif %}
+			</div>
+		{% endif %}
+  
+  		{% if env.getConfig("hide_strength_attributes") != "1" %}
+			<h4>{{ i18n.getMessage("player_details_strength_title") }}</h4>
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_staerke') }} ({{ player.player_strength }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_technik') }} ({{ player.player_strength_technique }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_technique) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_kondition') }} ({{ player.player_strength_stamina }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_stamina) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_frische') }} ({{ player.player_strength_freshness }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_freshness) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_zufriedenheit') }} ({{ player.player_strength_satisfaction }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_satisfaction) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_passing') }} ({{ player.player_strength_passing }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_passing) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_shooting') }} ({{ player.player_strength_shooting }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_shooting) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_heading') }} ({{ player.player_strength_heading}}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_heading) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_tackling') }} ({{ player.player_strength_tackling }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_tackling) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_freekick') }} ({{ player.player_strength_freekick }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_freekick) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_pace') }} ({{ player.player_strength_pace }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_pace) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_creativity') }} ({{ player.player_strength_creativity }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_creativity) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_influence') }} ({{ player.player_strength_influence }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_influence) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_flair') }} ({{ player.player_strength_flair }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_flair) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_penalty') }} ({{ player.player_strength_penalty }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_penalty) }}
+			
+			<p><em>{{ i18n.getMessage('entity_player_w_penalty_killing') }} ({{ player.player_strength_penalty_killing }}%)</em></p>
+			{{ statisticelements.progressbar(player.player_strength_penalty_killing) }}
+
+		{% endif %}
+
+  
+  </div>
+  
+  {% if watchlist.0|length > 0 %}
+  <div>
+  	<marquee>
+  	{{ i18n.getMessage('entity_player_is_on_watchlist') }}:
+	{% for list in watchlist %}
+	
+		{% if list.bild|length >0 %}
+			{% set teamLogo = skin.getImage("../uploads/club/" ~ list.bild ~ ".png") %}
+			<img src="{{ env.getConfig("context_root") }}/uploads/club/{{ list.bild }}" style="max-width: 20px"/>
+		{% else %}
+			{% set teamLogo = skin.getImage("flags/players/" ~ list.land ~ ".png") %}
+			<img src="{{ teamLogo }}" title="{{ list.land }}" alt="{{ list.land }}" />
+		{% endif %}
+		{{ list.name }}{% if watchlist|length > 1 %},&nbsp;{% endif %}
+	{% endfor %}
+	</marquee>
+  </div>
+  {% endif %}
+  {% if onmywatchlist<=0 %}
+	
+	<form action="?page=mywatchlist" class="form-inline" method="post">
+		<button type="submit" class="btn btn-mini"><i class="icon-hand-up"></i> {{ i18n.getMessage("button_put_on_watchlist") }}</button>
+		<input type="hidden" name="action" value="put-player-on-watchlist" />
+		<input type="hidden" name="id" value="{{ player.player_id }}" />
+	</form>
+  {% else %}
+  	<!--<a class="btn btn-mini" href="?page=mywatchlist&id={{ player.player_id }}&action=remove-player-from-watchlist"><i class="icon-trash"></i>&nbsp;</i> {{ i18n.getMessage("watchlist_remove_label") }}</a>-->
+	<form action="?page=mywatchlist" class="form-inline" method="post">
+		<button type="submit" class="btn btn-mini"><i class="icon-hand-up"></i> {{ i18n.getMessage("button_delete_from_watchlist") }}</button>
+		<input type="hidden" name="action" value="remove-player-from-watchlist" />
+		<input type="hidden" name="id" value="{{ player.player_id }}" />
+	</form>
+  {% endif %}
+  {% if talent_visibility.show == false and onmywatchlist <= 0 and env.getUser().getClubId() != player.team_id %}
+    <hr>
+		<div class="muted">
+			{{ i18n.getMessage("player_talent_hint_add_watchlist") }}
+		</div>
+  {% endif %}
+  
+  <div class="tab-pane" id="statistic">
+  
+		<div class="row-fluid">
+			<div class="span6">
+				<h4>{{ i18n.getMessage("player_details_statistic_season") }}</h4>
+		
+				<dl class="dl-horizontal">
+				  <dt>{{ i18n.getMessage("player_details_statistic_matches") }}</dt>
+				  <dd>{{ player.player_season_matches }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_goals") }}</dt>
+				  <dd>{{ player.player_season_goals }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_assists") }}</dt>
+				  <dd>{{ player.player_season_assists }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_yellow") }}</dt>
+				  <dd>{{ player.player_season_yellow }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_yellow_red") }}</dt>
+				  <dd>{{ player.player_season_yellow_red }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_red") }}</dt>
+				  <dd>{{ player.player_season_red }}</dd>
+				</dl>
+		
+			</div>
+			<div class="span6">
+				<h4>{{ i18n.getMessage("player_details_statistic_total") }}</h4>
+		
+				<dl class="dl-horizontal">
+				  <dt>{{ i18n.getMessage("player_details_statistic_matches") }}</dt>
+				  <dd>{{ player.player_total_matches }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_goals") }}</dt>
+				  <dd>{{ player.player_total_goals }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_assists") }}</dt>
+				  <dd>{{ player.player_total_assists }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_yellow") }}</dt>
+				  <dd>{{ player.player_total_yellow }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_yellow_red") }}</dt>
+				  <dd>{{ player.player_total_yellow_red }}</dd>
+				  
+				  <dt>{{ i18n.getMessage("player_details_statistic_red") }}</dt>
+				  <dd>{{ player.player_total_red }}</dd>
+				</dl>
+			</div>
+		</div>
+		
+		<p><a href="#statModal" class="btn btn-small ajaxLink" role="button" data-toggle="modal" data-ajaxtarget="playerStatisticsPerCompetition" 
+			data-ajaxblock="playerstatistics" data-ajaxquerystr="id={{ player.player_id }}" ><i class="icon-bar-chart"></i> {{ i18n.getMessage("player_details_statistic_opendetails") }}</a></p>
+		
+		<div id="statModal" class="modal hide fade" tabindex="-1" role="dialog" 
+			aria-labelledby="statModalLabel" aria-hidden="true">
+		  <div class="modal-header">
+		    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+		    <h3 id="statModalLabel">{{ i18n.getMessage("player_details_statistic_detailstitle") }}</h3>
+		  </div>
+		  <div class="modal-body">
+		  	<div id="playerStatisticsPerCompetition">...</div>
+		  </div>
+		  <div class="modal-footer">
+		    <a href="#" class="btn btn-primary" data-dismiss="modal" aria-hidden="true">{{ i18n.getMessage("button_close") }}</a>
+		  </div>
+		</div>
+		
+		<h4>{{ i18n.getMessage("player_details_grades_title") }}</h4>
+  		{% if grades is defined and grades|length > 0 %}
+  			{% if grades|length == 1 %}
+  				<p><strong>{{ i18n.getMessage("player_details_grade_last_match") }}:</strong> {{ grades[0] }}</p>
+  			{% else %}
+  				<div id="grades" style="width: 600px; height: 300px; margin-left: 30px; margin-bottom: 30px"
+  					data-series="[{% for grade in grades %}{% if loop.index > 1 %}, {% endif %}[{{ loop.index }}, {{ grade }}]{% endfor %}]"></div>
+  			{% endif %}
+  			
+  			<p><strong>{{ i18n.getMessage("player_details_grade_average") }}:</strong> {{ player.player_avg_grade }}</p>	
+  		{% else %}
+  			<p>{{ i18n.getMessage("player_details_nogradesavailable") }}</p>
+  		{% endif %}
+  		
+  </div>
+  
+  <div class="tab-pane" id="history">
+  
+  	{% if player.player_history|length > 0 %}
+		<p>{{ player.player_history|nl2br }}</p>
+	{% elseif completedtransfers is not defined or completedtransfers|length == 0 or not env.getConfig("transfermarket_enabled") %}
+  		<p>{{ i18n.getMessage("player_details_nohistoryavailable") }}</p>
+	{% endif %}
+	
+	{% if env.getConfig("transfermarket_enabled") or env.getConfig("transferoffers_enabled") %}
+		<h4>{{ i18n.getMessage("transfers_tab") }}</h4>
+		
+		{% include "blocks/transfers-list.twig" %}
+	{% endif %}
+  
+  </div>
+  
+</div>
+{% endblock %}

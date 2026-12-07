@@ -42,16 +42,68 @@ class TransfermarketDataService {
 		
 		$fromTable = $websoccer->getConfig('db_prefix') . '_transfer_angebot AS B';
 		$fromTable .= ' INNER JOIN ' . $websoccer->getConfig('db_prefix') . '_verein AS C ON C.id = B.verein_id';
+		$fromTable .= ' INNER JOIN ' . $websoccer->getConfig('db_prefix') . '_spieler AS P ON P.id = B.spieler_id';
 		$fromTable .= ' LEFT JOIN ' . $websoccer->getConfig('db_prefix') . '_user AS U ON U.id = B.user_id';
-		
-		$whereCondition = 'B.spieler_id = %d ORDER BY (amount+hand_money+(contract_matches*contract_matches)) DESC';
+
+		// CM23 2026-09-28: one ranking for user and CPU bids (see getBidRankingOrderSql()).
+		$whereCondition = 'B.spieler_id = %d ORDER BY ' . self::getBidRankingOrderSql('B', 'P');
 		$parameters = array($playerId);
-		
+
 		$result = $db->querySelect($columns, $fromTable, $whereCondition, $parameters, 1);
 		$bid = $result->fetch_array();
 		$result->free();
-		
+
 		return $bid;
+	}
+
+	/**
+	 * CM23 2026-09-28 | Fair transfer ranking for user and CPU bids.
+	 *
+	 * Contracted player: the higher transfer fee wins.
+	 * Free agent (no club): the better offer for the player wins, i.e. hand money plus
+	 * salary over the full contract (plus 10 goals' bonus for midfielders/strikers).
+	 * This is exactly the comparison TransferBidController uses for user bids.
+	 * Ties: the earlier bid wins (first come, first served) - never random.
+	 */
+	public static function getBidRankingOrderSql($offerAlias = 'B', $playerAlias = 'P') {
+		$a = $offerAlias;
+		$p = $playerAlias;
+		return "CASE WHEN ($p.verein_id IS NULL OR $p.verein_id = 0)
+				THEN $a.handgeld + ($a.vertrag_spiele * $a.vertrag_gehalt)
+					+ IF($p.position IN ('Mittelfeld','Sturm'), 10 * $a.vertrag_torpraemie, 0)
+				ELSE COALESCE($a.abloese, 0) END DESC, $a.datum ASC, $a.id ASC";
+	}
+
+	/**
+	 * CM23 2026-09-28 | Recalculate ishighest after any bid change and notify a human
+	 * bidder who lost the lead. Used by CPU bidding, so users are informed exactly as
+	 * when another user outbids them.
+	 */
+	public static function refreshHighestBid(WebSoccer $websoccer, DbConnection $db, $playerId, $previousHighest = null) {
+		$table = $websoccer->getConfig('db_prefix') . '_transfer_angebot';
+		$newHighest = self::getHighestBidForPlayer($websoccer, $db, $playerId);
+
+		$db->queryUpdate(array('ishighest' => '0'), $table, 'spieler_id = %d', $playerId);
+		if (!isset($newHighest['bid_id'])) {
+			return null;
+		}
+		$db->queryUpdate(array('ishighest' => '1'), $table, 'id = %d', $newHighest['bid_id']);
+
+		if (is_array($previousHighest) && isset($previousHighest['bid_id'])
+				&& (int) $previousHighest['bid_id'] !== (int) $newHighest['bid_id']
+				&& (int) $previousHighest['team_id'] !== (int) $newHighest['team_id']
+				&& !empty($previousHighest['user_id'])) {
+			TransferMessagesDataService::createOutbidMessage(
+				$websoccer,
+				$db,
+				(int) $previousHighest['user_id'],
+				$playerId,
+				(int) $newHighest['team_id'],
+				(int) $newHighest['amount']
+			);
+		}
+
+		return $newHighest;
 	}
 	
 	public static function getCurrentBidsOfTeam(WebSoccer $websoccer, DbConnection $db, $teamId) {
@@ -231,6 +283,13 @@ class TransfermarketDataService {
 				// do not move player out of team if team has no manager
 				// (prevents shrinking of teams)
 			} else {
+				// Task 1117: CPU-Verein verlaengert NICHT, wenn ein Vorvertrag/Angebot
+				// eines anderen Vereins besteht. Spieler bleibt mit 0 Spielen im Kader,
+				// bis ueber den Vorvertrag entschieden bzw. er gewechselt ist.
+				if ((int) $player['verein_id'] > 0
+						&& PlayerPrecontractDataService::hasExternalOfferOrAgreement($websoccer, $db, (int) $player['id'], (int) $player['verein_id'])) {
+					continue;
+				}
 				$columns['transfermarkt'] = '0';
 				$columns['transfer_start'] = '0';
 				$columns['transfer_ende'] = '0';
@@ -239,6 +298,7 @@ class TransfermarketDataService {
 			}
 			
 			$db->queryUpdate($columns, $fromTable, 'id = %d', $player['id']);
+			unset($columns['vertrag_spiele']);
 		}
 		
 		$result->free();
@@ -259,45 +319,114 @@ class TransfermarketDataService {
 		$columns['C.id'] = 'team_id';
 		$columns['C.name'] = 'team_name';
 		$columns['C.user_id'] = 'team_user_id';
+		$columns['P.lending_owner_id'] = 'lending_owner_id';
 		
 		$fromTable = $websoccer->getConfig('db_prefix') . '_spieler AS P';
 		$fromTable .= ' LEFT JOIN ' . $websoccer->getConfig('db_prefix') . '_verein AS C ON C.id = P.verein_id';
 		
-		$whereCondition = 'P.transfermarkt = \'1\' AND P.status = \'1\' AND P.transfer_ende < %d';
 		$parameters = $websoccer->getNowAsTimestamp();
+		// Task 1202: Auktionen, die in diesem Lauf fehlgeschlagen sind, nicht erneut auswaehlen.
+		$failedPlayerIds = array();
 		
-		// only handle 50 per time
-		$result = $db->querySelect($columns, $fromTable, $whereCondition, $parameters, 50);
-		while ($player = $result->fetch_array()) {
-			
-			$bid = self::getHighestBidForPlayer($websoccer, $db, $player['player_id']);
-			if (!isset($bid['bid_id']) && $player['transfer_end'] < $now) {
-				
-				// A user-managed club explicitly decided to put this player on the transfer list.
-				// Do not overrule that decision merely because the current listing period expired
-				// without an offer. Renew the listing instead.
-				if ((int) $player['team_user_id'] > 0) {
-					self::extendDuration($websoccer, $db, $player['player_id']);
-				} else {
-					$updStr = "UPDATE " . $websoccer->getConfig('db_prefix') . "_spieler SET transfermarkt='0', transfer_start='0', transfer_ende='0' WHERE id='" . $player['player_id'] . "'";
-					$db->executeQuery($updStr);
-					
-					// delete all other offers
-					ComputerTransfersDataService::deleteOfferByPlayerId($websoccer, $db, $player['player_id']);
+		// CM23 2026-09-28: process ALL ended auctions in batches of 50. Previously only 50 were
+		// handled per run and ComputerTransfersDataService::TLExpired() then removed the rest
+		// from the list, deleting every bid (user and CPU) without a transfer.
+		$batchSize = 50;
+		$maxBatches = 40; // safety net: max. 2000 auctions per run
+		for ($batch = 0; $batch < $maxBatches; $batch++) {
+			$whereCondition = 'P.transfermarkt = \'1\' AND P.status = \'1\' AND P.transfer_ende < %d';
+			if (count($failedPlayerIds)) {
+				$whereCondition .= ' AND P.id NOT IN (' . implode(',', array_map('intval', $failedPlayerIds)) . ')';
+			}
+			// Task 1202: feste Reihenfolge (aelteste Auktion zuerst)
+			$whereCondition .= ' ORDER BY P.transfer_ende ASC, P.id ASC';
+
+			$result = $db->querySelect($columns, $fromTable, $whereCondition, $parameters, $batchSize);
+			$players = array();
+			while ($row = $result->fetch_array()) {
+				$players[] = $row;
+			}
+			$result->free();
+
+			if (!count($players)) {
+				break;
+			}
+
+			foreach ($players as $player) {
+				// Task 1202: jede Auktion einzeln absichern. Vorher brach ein einziger Fehler
+				// (SQL-Fehler durch Apostroph im Namen, Spieler 24481 "D'Onofrio") seit dem
+				// 14.10. jeden Lauf ab, und alle weiteren Auktionen blieben liegen.
+				$ownTransaction = !$db->inTransaction();
+				try {
+					if ($ownTransaction) {
+						$db->beginTransaction();
+					}
+					self::resolveEndedAuction($websoccer, $db, $player, $now);
+					if ($ownTransaction) {
+						$db->commit();
+					}
+				} catch (Throwable $e) {
+					if ($ownTransaction) {
+						$db->rollback();
+					}
+					$failedPlayerIds[] = (int) $player['player_id'];
+					$msg = 'executeOpenTransfers: FEHLER bei Spieler ' . (int) $player['player_id'] . ': ' . $e->getMessage();
+					error_log('[TransfermarketDataService] ' . $msg);
+					echo $msg . "\n";
+					try {
+						self::transferLog($websoccer, $db, substr($msg, 0, 250));
+					} catch (Throwable $ignored) {
+					}
 				}
-				
+			}
+
+			if (count($players) < $batchSize) {
+				break;
+			}
+		}
+	}
+
+	private static function resolveEndedAuction(WebSoccer $websoccer, DbConnection $db, $player, $now) {
+		// Task 1202: verliehene Spieler duerfen nicht verkauft werden. Sicherheitsnetz fuer
+		// Altfaelle / Wege, die das Listing nicht sperren: von der Liste nehmen, Gebote loeschen.
+		if ((int) $player['lending_owner_id'] > 0) {
+			if (class_exists('TransferAuditDataService')) {
+				TransferAuditDataService::logOffersBeforeDelete($websoccer, $db, $player['player_id'], 'player_on_loan');
+			}
+			$db->executeQuery("UPDATE " . $websoccer->getConfig('db_prefix') . "_spieler SET transfermarkt='0', transfer_start='0', transfer_ende='0', transfer_mindestgebot='0' WHERE id='" . (int) $player['player_id'] . "'");
+			ComputerTransfersDataService::deleteOfferByPlayerId($websoccer, $db, (int) $player['player_id']);
+			self::transferLog($websoccer, $db, 'executeOpenTransfers: Spieler ' . (int) $player['player_id'] . ' ist verliehen -> von der Transferliste genommen, Gebote geloescht');
+			return;
+		}
+
+		$bid = self::getHighestBidForPlayer($websoccer, $db, $player['player_id']);
+		if (!isset($bid['bid_id']) && $player['transfer_end'] < $now) {
+
+			// A user-managed club explicitly decided to put this player on the transfer list.
+			// Do not overrule that decision merely because the current listing period expired
+			// without an offer. Renew the listing instead.
+			if ((int) $player['team_user_id'] > 0) {
+				self::extendDuration($websoccer, $db, $player['player_id']);
 			} else {
-				
-				$strLog = "executeOpenTransfers: processing player " . $player['player_id'] . " with bid " . $bid['bid_id'];
-				self::transferLog($websoccer, $db, $strLog);
-				self::transferPlayer($websoccer, $db, $player, $bid);
-				
+				$updStr = "UPDATE " . $websoccer->getConfig('db_prefix') . "_spieler SET transfermarkt='0', transfer_start='0', transfer_ende='0' WHERE id='" . (int) $player['player_id'] . "'";
+				$db->executeQuery($updStr);
+
 				// delete all other offers
 				ComputerTransfersDataService::deleteOfferByPlayerId($websoccer, $db, $player['player_id']);
 			}
+
+		} else {
+
+			$strLog = "executeOpenTransfers: processing player " . $player['player_id'] . " with bid " . $bid['bid_id'];
+			self::transferLog($websoccer, $db, $strLog);
+			if (class_exists('TransferAuditDataService')) {
+				TransferAuditDataService::logAuctionResolved($websoccer, $db, $player['player_id'], $bid['bid_id']);
+			}
+			self::transferPlayer($websoccer, $db, $player, $bid);
+
+			// delete all other offers
+			ComputerTransfersDataService::deleteOfferByPlayerId($websoccer, $db, $player['player_id']);
 		}
-		$result->free();
-		
 	}
 	
 	public static function getTransactionsBetweenUsers(WebSoccer $websoccer, DbConnection $db, $user1, $user2) {
@@ -408,7 +537,7 @@ class TransfermarketDataService {
 	
 	public static function transferPlayer(WebSoccer $websoccer, DbConnection $db, $player, $bid) {
 	    
-		$playerName = (strlen($player['pseudonym'])) ? $player['pseudonym'] : $player['first_name'] . ' ' . $player['last_name'];
+		$playerName = (strlen((string) $player['pseudonym'])) ? $player['pseudonym'] : $player['first_name'] . ' ' . $player['last_name'];
 		
 		// transfer logging
 		$txt = "transferPlayer " . $playerName . " - " . $player['player_id'];
@@ -609,27 +738,15 @@ class TransfermarketDataService {
 	}
 	
 	public static function transferLog(WebSoccer $websoccer, DbConnection $db, $text) {
-		$insStr = "INSERT INTO " . $websoccer->getConfig("db_prefix") . "_transfer_log (text) VALUES ('" . $text . "')";
-		$db->executeQuery($insStr);
+		// Task 1202: Text escapen (queryInsert). Vorher brach ein Apostroph im Spielernamen
+		// den INSERT und damit die gesamte Auktionsauswertung ab.
+		$db->queryInsert(array('text' => (string) $text), $websoccer->getConfig("db_prefix") . "_transfer_log");
 	}
 	
 	public static function updateHighestOffer(WebSoccer $websoccer, DbConnection $db, $spieler_id) {
 		
-		$table = $websoccer->getConfig('db_prefix') . '_transfer_angebot';
-		
-		// Reset ishighest for all offers of the player
-		$db->queryUpdate(array('ishighest' => '0'), $table, 'spieler_id = %d', $spieler_id);
-
-		// Find the highest offer, sorted by abloese, then handgeld
-		$result = $db->querySelect('id', $table, 'spieler_id = %d ORDER BY abloese DESC, handgeld DESC LIMIT 1', $spieler_id);
-
-		if ($result && $row = $result->fetch_assoc()) {
-			
-			$highestOfferId = $row['id'];
-
-			// Update ishighest for the highest offer
-			$db->queryUpdate(array('ishighest' => '1'), $table, 'id = %d', $highestOfferId);
-		}
+		// CM23 2026-09-28: same ranking as the auction resolution (no notification here).
+		self::refreshHighestBid($websoccer, $db, $spieler_id, null);
 	}
 	
 	public static function transferWatchdog(WebSoccer $websoccer, DbConnection $db, $offerId, $sellerClubId = null) {

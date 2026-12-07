@@ -69,4 +69,8 @@
     <message id="match_manage_complete_computetickets">Calcular la venta de entradas.</message>
     <message id="match_manage_complete_button">Finalizar partido</message>
     <message id="match_manage_complete_success">El partido se ha finalizado correctamente.</message>
+    <message id="match_manage_complete_cupwinner">Pasa en caso de empate</message>
+    <message id="match_manage_complete_cupwinner_help">Solo es necesario si el partido eliminatorio (o la ida y vuelta en conjunto) termina en empate. En caso contrario, se ignora la selección.</message>
+    <message id="match_manage_complete_cupwinner_none">– elegir si hay empate –</message>
+    <message id="match_manage_complete_cupwinner_required">El partido eliminatorio no está decidido. Elige quién pasa. El partido no se ha finalizado.</message>
 </messages>

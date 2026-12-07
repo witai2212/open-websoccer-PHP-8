@@ -124,4 +124,9 @@
 	<message id="tacticalstyle_news_message">{team} cambia su identidad táctica de {oldstyle} a {newstyle}. La compatibilidad actual de la plantilla es del {fit} %.</message>
 	<message id="tacticalstyle_news_link">Ir a la alineación</message>
 
+    <message id="formation_setup_bestform">Mejor forma</message>
+    <message id="formation_setup_developtalent">Desarrollar talentos</message>
+    <message id="formation_setup_rotation">Rotación</message>
+    <message id="formation_setup_savefitness">Cuidar la forma física</message>
+    <message id="formation_setup_youngest">Jugadores jóvenes</message>
 </messages>

@@ -40,6 +40,21 @@ class YouthMatchSimulationExecutor {
 		if (!$websoccer->getConfig('youth_enabled')) {
 			return;
 		}
+		
+		// CM23 Task 1101 | 11.10.2026 | Revision 1: same global lock as professional matches
+		if (!MatchSimulationExecutor::acquireSimulationLock($websoccer, $db)) {
+			echo "Youth simulation already running in another request - skipped.\n";
+			return;
+		}
+		
+		try {
+			self::_simulateOpenYouthMatchesWithLock($websoccer, $db, $maxMatchesToSimulate);
+		} finally {
+			MatchSimulationExecutor::releaseSimulationLock($websoccer, $db);
+		}
+	}
+	
+	private static function _simulateOpenYouthMatchesWithLock(WebSoccer $websoccer, DbConnection $db, $maxMatchesToSimulate) {
 		$simulator = new Simulator($db, $websoccer);
 		// observer stores results
 		$simulator->attachObserver(new YouthMatchDataUpdateSimulatorObserver($websoccer, $db));

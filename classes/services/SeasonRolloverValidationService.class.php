@@ -2,6 +2,7 @@
 /******************************************************
 
   Season rollover validation helpers for OpenWebSoccer-Sim.
+  CM23 Task 1026 | 08.09.2026 | Revision 1
 
 ******************************************************/
 
@@ -59,6 +60,12 @@ class SeasonRolloverValidationService {
                 FROM " . $prefix . "_spiel AS M
                 WHERE M.berechnet = '0'
                 AND M.saison_id = S.id
+            )
+            AND EXISTS (
+                SELECT 1
+                FROM " . $prefix . "_spiel AS LM
+                WHERE LM.saison_id = S.id
+                AND LM.spieltyp = 'Ligaspiel'
             )
             ORDER BY L.land ASC, L.division ASC, L.name ASC, S.name ASC";
 
@@ -147,9 +154,6 @@ class SeasonRolloverValidationService {
             'end_seasons',
             'uefa_temp',
             'new_seasons',
-            'national_cups',
-            'european_cups',
-            'league_schedules',
             'execute_all'
         );
 
@@ -158,12 +162,17 @@ class SeasonRolloverValidationService {
             $errors[] = 'Es gibt noch ' . (int) $overview['uncalculated_competitive_matches'] . ' unberechnete Pflichtspiele. Der Saisonwechsel ist gesperrt, bis alle Liga- und Pokalspiele berechnet wurden.';
         }
 
-        if ($step === 'new_seasons'
-            || $step === 'national_cups'
+        if ($step === 'new_seasons') {
+            if ((int) $overview['open_seasons'] > 0) {
+                $errors[] = 'Es gibt noch ' . (int) $overview['open_seasons'] . ' offene Saison(en). Neue Saisons dürfen erst nach dem vollständigen Saisonabschluss erzeugt werden.';
+            }
+        }
+
+        if ($step === 'national_cups'
             || $step === 'european_cups'
             || $step === 'league_schedules') {
-            if ((int) $overview['open_seasons'] > 0) {
-                $errors[] = 'Es gibt noch ' . (int) $overview['open_seasons'] . ' offene Saison(en). Neue Saisons, Pokale und Spielpläne dürfen erst nach dem vollständigen Saisonabschluss erzeugt werden.';
+            if ((int) $overview['open_seasons'] === 0) {
+                $errors[] = 'Es gibt keine offene neue Saison. Bitte zuerst Schritt 3 „Neue Saisons erstellen“ ausführen.';
             }
         }
 

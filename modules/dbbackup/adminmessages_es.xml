@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../messages.dtd">
+<messages>
+  <message id="db_backup_navlabel">Database backup</message>
+  <message id="settings_label_db_backup_keep">Backups to keep</message>
+  <message id="settings_label_db_backup_interval_hours">Automatic backup every X hours</message>
+  <message id="settings_label_db_backup_cron_key">Key for automatic backup</message>
+  <message id="settings_label_db_backup_cron_key_help">At least 16 characters. Empty = automatic backup disabled.</message>
+</messages>

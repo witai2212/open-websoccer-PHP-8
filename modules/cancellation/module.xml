@@ -6,10 +6,10 @@
         <page
             id="cancellation"
             template="cancellation"
-            navitem="true"
+            navitem="false"
             navweight="20"
             role="user" 
-            parentItem="office"/>
+            parentItem="profile"/>
 
     </pages> 
     

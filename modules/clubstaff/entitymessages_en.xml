@@ -19,4 +19,6 @@
     <message id="entity_clubstaff_active">Active</message>
     <message id="entity_clubstaff_active_help">Only active staff members can be hired by clubs.</message>
 
+    <message id="entity_clubstaff_shady">Shady</message>
+    <message id="entity_clubstaff_shady_help">For financial advisors, allows access to the private manager account. Ignored for other roles.</message>
 </messages>

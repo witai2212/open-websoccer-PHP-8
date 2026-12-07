@@ -47,4 +47,9 @@
     <message id="teamchemistry_factor_manager_profile">Competência do treinador</message>
     <message id="teamchemistry_source_tactical_style">ADN tático</message>
     <message id="teamchemistry_source_manager_character">Perfil do treinador</message>
+    <message id="teamchemistry_factor_friendlies">Friendly matches</message>
+    <message id="teamchemistry_factor_manager_character">Carácter do treinador</message>
+    <message id="teamchemistry_source_automatic">Automático</message>
+    <message id="teamchemistry_source_loan_option">Opção de empréstimo</message>
+    <message id="teamchemistry_source_training">Treino</message>
 </messages>

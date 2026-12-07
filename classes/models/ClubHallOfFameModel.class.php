@@ -25,6 +25,7 @@
  *
  * Uses existing match, player, transfer, title and league-history data only.
  */
+// CM23 | 2026-09-08 | Revision 1 | Task 1025
 class ClubHallOfFameModel implements IModel {
 	private $_db;
 	private $_i18n;
@@ -62,12 +63,14 @@ class ClubHallOfFameModel implements IModel {
 		$recordIncomingTransfer = $this->getRecordTransfer(TRUE);
 		$recordOutgoingTransfer = $this->getRecordTransfer(FALSE);
 		$titles = $this->getTitles();
+		$titleGroups = $this->groupTitles($titles);
 		
 		return array(
 			'team_id' => $this->_teamId,
 			'summary' => $this->getMatchSummary(),
 			'titles' => $titles,
 			'titles_count' => count($titles),
+			'title_groups' => $titleGroups,
 			'best_players' => $bestPlayers,
 			'best_players_min_matches' => $bestPlayersMinMatches,
 			'top_scorers' => $topScorers,
@@ -79,6 +82,64 @@ class ClubHallOfFameModel implements IModel {
 			'record_outgoing_transfer' => $recordOutgoingTransfer,
 			'league_positions' => $this->getLeaguePositions()
 		);
+	}
+
+	private function groupTitles($titles) {
+		$groups = array();
+		$latestSeason = '';
+
+		foreach ($titles as $title) {
+			$competition = trim($title['competition']);
+			$seasonName = trim($title['saison_name']);
+			$key = strtolower($competition);
+
+			if (!isset($groups[$key])) {
+				$groups[$key] = array(
+					'competition' => $competition,
+					'count' => 0,
+					'seasons' => array(),
+					'latest_season' => ''
+				);
+			}
+
+			$groups[$key]['count']++;
+			if ($seasonName !== '' && !in_array($seasonName, $groups[$key]['seasons'], TRUE)) {
+				$groups[$key]['seasons'][] = $seasonName;
+				if ($groups[$key]['latest_season'] === '' || strnatcasecmp($seasonName, $groups[$key]['latest_season']) > 0) {
+					$groups[$key]['latest_season'] = $seasonName;
+				}
+				if ($latestSeason === '' || strnatcasecmp($seasonName, $latestSeason) > 0) {
+					$latestSeason = $seasonName;
+				}
+			}
+		}
+
+		foreach ($groups as $key => $group) {
+			usort($groups[$key]['seasons'], array($this, 'sortSeasonsDescending'));
+			$groups[$key]['contains_latest_title'] = $group['latest_season'] !== '' && $group['latest_season'] === $latestSeason;
+		}
+
+		$groups = array_values($groups);
+		usort($groups, array($this, 'sortTitleGroups'));
+
+		return $groups;
+	}
+
+	private function sortSeasonsDescending($firstSeason, $secondSeason) {
+		return strnatcasecmp($secondSeason, $firstSeason);
+	}
+
+	private function sortTitleGroups($firstGroup, $secondGroup) {
+		if ($firstGroup['count'] !== $secondGroup['count']) {
+			return $secondGroup['count'] - $firstGroup['count'];
+		}
+
+		$seasonComparison = strnatcasecmp($secondGroup['latest_season'], $firstGroup['latest_season']);
+		if ($seasonComparison !== 0) {
+			return $seasonComparison;
+		}
+
+		return strnatcasecmp($firstGroup['competition'], $secondGroup['competition']);
 	}
 	
 	private function getTitles() {

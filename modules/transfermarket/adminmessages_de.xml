@@ -48,4 +48,6 @@
 	<message id="settings_label_computer_budget_subsidy_floor">CPU-Grundbudget</message>
 	<message id="settings_label_computer_budget_subsidy_floor_help">CPU-Vereine werden automatisch auf diesen Mindestbetrag aufgefüllt.</message>
 
+    <message id="settings_label_precontract_decision_matches_min">Vorvertrag: Spielerentscheidung frühestens nach (Spielen)</message>
+    <message id="settings_label_precontract_decision_matches_max">Vorvertrag: Spielerentscheidung spätestens nach (Spielen)</message>
 </messages>

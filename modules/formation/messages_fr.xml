@@ -124,4 +124,9 @@
 	<message id="tacticalstyle_news_message">{team} fait évoluer son identité tactique de {oldstyle} vers {newstyle}. L'adéquation actuelle de l'effectif est de {fit} %.</message>
 	<message id="tacticalstyle_news_link">Accéder à la composition</message>
 
+    <message id="formation_setup_bestform">Meilleure forme</message>
+    <message id="formation_setup_developtalent">Développer les talents</message>
+    <message id="formation_setup_rotation">Rotation</message>
+    <message id="formation_setup_savefitness">Préserver la condition physique</message>
+    <message id="formation_setup_youngest">Jeunes joueurs</message>
 </messages>

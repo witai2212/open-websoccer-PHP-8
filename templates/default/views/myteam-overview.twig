@@ -62,6 +62,8 @@
 				{% endif %}
                 {% if player.accepted_precontract.id is defined %}
                     <br><span class="label label-warning">{{ i18n.getMessage("precontract_outgoing_hint", player.accepted_precontract.destination_team_name) }}</span>
+                {% elseif player.open_precontract_offers > 0 %}
+                    <br><span class="label label-important">{{ i18n.getMessage("precontract_open_offers_hint", player.open_precontract_offers) }}</span>
                 {% endif %}
 				{% if player.id == captain_id %}
 					<i class="icon-group wstooltip" title="{{ i18n.getMessage("myteam_captain_tooltip") }}"></i>
@@ -92,7 +94,7 @@
 							
 							{% endif %}
 							
-							{% if player.contract_matches <= env.getConfig("contract_max_number_of_remaining_matches") %}
+							{% if player.contract_matches <= env.getConfig("contract_max_number_of_remaining_matches") and player.open_precontract_offers == 0 %}
 								<li><a href="{{ env.getInternalUrl("extend-contract", "id=" ~ player.id) }}"><i class="icon-briefcase"></i> {{ i18n.getMessage("myteam_player_extend_contract") }}</a></li>
 							{% endif %}
 							
@@ -218,6 +220,6 @@
 {% if incoming_players is defined and incoming_players|length > 0 %}
 <h3>{{ i18n.getMessage("precontract_incoming_title") }}</h3>
 <table class="table table-striped"><thead><tr><th>{{ i18n.getMessage("playertable_head_position") }}</th><th>{{ i18n.getMessage("playertable_head_name") }}</th><th>{{ i18n.getMessage("transfer_from") }}</th><th>{{ i18n.getMessage("entity_player_vertrag_gehalt") }}</th></tr></thead><tbody>
-{% for player in incoming_players %}<tr class="success"><td>{{ i18n.getMessage("player_position_" ~ player.position) }}</td><td><a href="{{ env.getInternalUrl("player", "id=" ~ player.player_id) }}">{{ player.firstname }} {{ player.lastname }}</a></td><td>{{ player.current_team_name }}</td><td>{{ player.contract_salary|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td></tr>{% endfor %}
+{% set incomingPositionKeys = {"Torwart": "goaly", "Abwehr": "defense", "Mittelfeld": "midfield", "Sturm": "striker"} %}{% for player in incoming_players %}<tr class="success"><td>{% if incomingPositionKeys[player.position] is defined %}{{ i18n.getMessage("player_position_" ~ incomingPositionKeys[player.position]) }}{% else %}{{ player.position }}{% endif %}{% if player.position_main|length > 0 %} ({{ i18n.getMessage("player_mainposition_" ~ player.position_main) }}){% endif %}</td><td><a href="{{ env.getInternalUrl("player", "id=" ~ player.player_id) }}">{{ player.firstname }} {{ player.lastname }}</a></td><td>{{ player.current_team_name }}</td><td>{{ player.contract_salary|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td></tr>{% endfor %}
 </tbody></table>{% endif %}
 {% endblock %}

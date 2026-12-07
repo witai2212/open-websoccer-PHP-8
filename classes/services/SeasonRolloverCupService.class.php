@@ -3,6 +3,8 @@
 
   Season rollover cup helpers for OpenWebSoccer-Sim.
   CM23 Task 1002 | 24.08.2026 | Revision 2
+  CM23 Task 1106 | 11.10.2026 | Revision 3 (exactly 64 UEFA teams, checked before deleting)
+  CM23 Task 1107 | 11.10.2026 | Revision 4 (complete cleanup of old cup state)
 
 ******************************************************/
 
@@ -302,9 +304,17 @@ class SeasonRolloverCupService {
             );
         }
 
-        CupScheduleDataService::createFirstCupMatch($websoccer, $db);
+        // CM23 Task 1119: one failing cup no longer stops the others; failures are reported.
+        // Key names deliberately avoid 'error'/'errors' (the workflow would stop the whole rollover).
+        $firstRound = CupScheduleDataService::createFirstCupMatch($websoccer, $db);
+
+        // CM23 Task 1107: national cups get new round IDs - remove leftovers of the old rounds
+        $orphansDeleted = self::deleteOrphanedCupRoundRows($websoccer, $db);
 
         return array(
+            'first_round_created' => isset($firstRound['created']) ? $firstRound['created'] : array(),
+            'first_round_failed' => isset($firstRound['failed']) ? $firstRound['failed'] : array(),
+            'orphans_deleted' => $orphansDeleted,
             'created_cups' => $createdCups,
             'skipped_countries' => $skippedCountries,
             'deleted_matches' => $deletedMatches,
@@ -356,6 +366,85 @@ class SeasonRolloverCupService {
         );
 
         return true;
+    }
+
+    /**
+     * CM23 Task 1107: removes the runtime state of all rounds of a cup that keeps its round
+     * structure between seasons (international cups): waiting teams (cup_round_pending),
+     * group assignments of every round and the progression log of Task 1103.
+     * Matches are removed separately by deleteCupMatches().
+     *
+     * @return array number of deleted rows per table.
+     */
+    public static function clearCupRuntimeState(WebSoccer $websoccer, DbConnection $db, $cupName) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $deleted = array('pending' => 0, 'groups' => 0, 'progress_log' => 0);
+
+        $result = $db->querySelect(
+            'R.id AS round_id',
+            $prefix . '_cup_round AS R INNER JOIN ' . $prefix . '_cup AS C ON C.id = R.cup_id',
+            "C.name = '%s'",
+            trim((string) $cupName)
+        );
+        $roundIds = array();
+        while ($row = $result->fetch_array()) {
+            $roundIds[] = (int) $row['round_id'];
+        }
+        $result->free();
+
+        if (empty($roundIds)) {
+            return $deleted;
+        }
+
+        $roundList = implode(',', $roundIds);
+
+        $db->executeQuery('DELETE FROM ' . $prefix . '_cup_round_pending WHERE cup_round_id IN (' . $roundList . ')');
+        $deleted['pending'] = (int) $db->connection->affected_rows;
+
+        $db->executeQuery('DELETE FROM ' . $prefix . '_cup_round_group WHERE cup_round_id IN (' . $roundList . ')');
+        $deleted['groups'] = (int) $db->connection->affected_rows;
+
+        if (self::tableExists($db, $prefix . '_cup_progress_log')) {
+            $db->executeQuery('DELETE FROM ' . $prefix . '_cup_progress_log WHERE cup_round_id IN (' . $roundList . ')');
+            $deleted['progress_log'] = (int) $db->connection->affected_rows;
+        }
+
+        return $deleted;
+    }
+
+    /**
+     * CM23 Task 1107: removes rows that point to cup rounds which no longer exist
+     * (national cups get new round IDs every season), e.g. the old pending entry of
+     * Anderlecht for round 132.
+     *
+     * @return array number of deleted rows per table.
+     */
+    public static function deleteOrphanedCupRoundRows(WebSoccer $websoccer, DbConnection $db) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $tables = array('pending' => '_cup_round_pending', 'groups' => '_cup_round_group', 'progress_log' => '_cup_progress_log');
+        $deleted = array();
+
+        foreach ($tables as $key => $suffix) {
+            $deleted[$key] = 0;
+            if (!self::tableExists($db, $prefix . $suffix)) {
+                continue;
+            }
+            $db->executeQuery(
+                'DELETE T FROM ' . $prefix . $suffix . ' AS T'
+                . ' LEFT JOIN ' . $prefix . '_cup_round AS R ON R.id = T.cup_round_id'
+                . ' WHERE R.id IS NULL'
+            );
+            $deleted[$key] = (int) $db->connection->affected_rows;
+        }
+
+        return $deleted;
+    }
+
+    private static function tableExists(DbConnection $db, $table) {
+        $result = $db->executeQuery("SHOW TABLES LIKE '" . $db->connection->real_escape_string($table) . "'");
+        $exists = ($result->num_rows > 0);
+        $result->free();
+        return $exists;
     }
 
     public static function clearEuropeanCupGroupAssignments(WebSoccer $websoccer, DbConnection $db, $roundId) {
@@ -511,14 +600,17 @@ class SeasonRolloverCupService {
             throw new Exception('Gruppenrunde für ' . $cupName . ' nicht gefunden.');
         }
 
-        $winnerStored = self::storeWinnerOfLastEuropeanFinal($websoccer, $db, $cupName);
-        $deletedMatches = self::deleteCupMatches($websoccer, $db, $cupName);
-        self::clearEuropeanCupGroupAssignments($websoccer, $db, $roundId);
-
+        // CM23 Task 1106: check the qualified teams BEFORE old matches and groups are deleted
         $tempTeams = UefaDataService::getUefaTeamsByCupId($websoccer, $db, $cupId);
         if (!is_array($tempTeams) || empty($tempTeams)) {
             throw new Exception('Keine UEFA-Temp-Teams gefunden für: ' . $cupName);
         }
+        UefaDataService::assertEuropeanCupTeamCount($cupName, count($tempTeams));
+
+        $winnerStored = self::storeWinnerOfLastEuropeanFinal($websoccer, $db, $cupName);
+        $deletedMatches = self::deleteCupMatches($websoccer, $db, $cupName);
+        self::clearEuropeanCupGroupAssignments($websoccer, $db, $roundId);
+        self::clearCupRuntimeState($websoccer, $db, $cupName); // CM23 Task 1107
 
         UefaDataService::putTempTeamsInGroups($websoccer, $db, $roundId, $tempTeams);
 
@@ -601,6 +693,7 @@ class SeasonRolloverCupService {
         $winnerStored = self::storeWinnerOfLastEuropeanFinal($websoccer, $db, $cupName);
         $deletedMatches = self::deleteCupMatches($websoccer, $db, $cupName);
         self::clearEuropeanCupGroupAssignments($websoccer, $db, $roundId);
+        self::clearCupRuntimeState($websoccer, $db, $cupName); // CM23 Task 1107
 
         $tempTeams = ConmebolDataService::getConmebolTeamsByCupName($websoccer, $db, $cupName);
         if (!is_array($tempTeams) || empty($tempTeams)) {
@@ -675,6 +768,7 @@ class SeasonRolloverCupService {
 
         $deletedMatches = self::deleteCupMatches($websoccer, $db, $cupName);
         self::clearEuropeanCupGroupAssignments($websoccer, $db, $roundId);
+        self::clearCupRuntimeState($websoccer, $db, $cupName); // CM23 Task 1107
         $tempTeams = ConcacafDataService::getConcacafTeamsByCupName($websoccer, $db, $cupName);
         if (!is_array($tempTeams) || empty($tempTeams)) {
             return array(

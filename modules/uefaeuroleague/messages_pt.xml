@@ -67,4 +67,5 @@
 	<message id="uefa_euro_league_grouptable_losses">Der.</message>
 	<message id="uefa_euro_league_grouptable_goals">Golos</message>
 	<message id="uefa_euro_league_grouptable_goalsreceived">Golos sofridos</message>
+    <message id="uefaeuroleague_eliminated">eliminado</message>
 </messages>

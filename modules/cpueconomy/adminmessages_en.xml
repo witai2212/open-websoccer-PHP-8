@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="cpu_economy_navlabel">CPU economy</message>
+    <message id="cpu_economy_title">CPU economy (shadow mode)</message>
+    <message id="settings_label_cpu_economy_mode">CPU economy: mode</message>
+    <message id="settings_label_cpu_economy_mode_help">off, shadow = record CPU bookings for evaluation only (real accounts unchanged), live = real bookings (from phase 2).</message>
+    <message id="option_off">off</message>
+    <message id="option_shadow">shadow mode</message>
+    <message id="option_live">live</message>
+    <message id="settings_label_cpu_salary_cap_percent">CPU: salary cap (% of expected income)</message>
+    <message id="settings_label_cpu_min_reserve_matches">CPU: minimum reserve (matchdays of salary)</message>
+    <message id="settings_label_cpu_transfer_sale_to_pot_percent">CPU: share of sale proceeds into transfer pot (%)</message>
+    <message id="settings_label_cpu_startcapital_base">CPU start capital: base at club size 100</message>
+    <message id="settings_label_cpu_startcapital_salary_matches">CPU start capital: matchdays of salary</message>
+    <message id="settings_label_cpu_startcapital_superclub_bonus">CPU start capital: superclub bonus</message>
+    <message id="settings_label_cpu_stadium_min_pitch_level">CPU: minimum pitch level (0 = off)</message>
+    <message id="settings_label_tv_money_per_matchday_division_1">TV money per league match: division 1</message>
+    <message id="settings_label_tv_money_per_matchday_division_2">TV money per league match: division 2</message>
+    <message id="settings_label_tv_money_per_matchday_division_3">TV money per league match: division 3</message>
+    <message id="settings_label_tv_money_per_matchday_division_4">TV money per league match: division 4 and below</message>
+    <message id="settings_label_superclub_investor_per_matchday">Investor per league match (superclubs)</message>
+</messages>

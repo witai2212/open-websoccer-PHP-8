@@ -11,4 +11,5 @@
 	<message id="button_approve">Autorizar</message> 
 	
 	<message id="transferoffer_approval_success">A transferência foi concluída com sucesso.</message> 
+    <message id="transferoffers_offer_cancellation_notfound">A proposta foi eliminada ou já foi executada.</message>
 </messages>

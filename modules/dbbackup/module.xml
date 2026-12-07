@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../module.dtd">
+<module version="1.0.0">
+
+  <settings>
+    <setting id="db_backup_keep" category="general" type="number" default="5" />
+    <setting id="db_backup_interval_hours" category="general" type="number" default="24" />
+    <setting id="db_backup_cron_key" category="general" type="text" default="" />
+  </settings>
+
+  <admin>
+    <adminpage id="db_backup" permissionrole="r_admin" navcategory="general" filename="db-backup" />
+  </admin>
+
+</module>

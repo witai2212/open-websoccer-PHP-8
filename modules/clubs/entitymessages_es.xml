@@ -72,4 +72,6 @@
 	
 	<message id="entity_club_finanz_bilanz_summe">Total del balance</message>
 	
+    <message id="entity_club_formation">Formación por defecto</message>
+    <message id="entity_club_formation_help">Formato interno de alineación: defensa-MCD-centro del campo-MP-ataque-extremos, p. ej. 4-0-4-0-2-0 para 4-4-2.</message>
 </messages>

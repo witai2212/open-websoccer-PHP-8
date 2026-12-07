@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CM23 Task 1025 | 2026-09-08 | Revision 1 -->
 <!DOCTYPE module SYSTEM "../messages.dtd">
 <messages>
     <message id="team_navlabel">Vereinsprofil</message>
@@ -37,6 +38,10 @@
     
     <message id="club_hof_overview">Übersicht</message>
     <message id="club_hof_titles">Titel</message>
+    <message id="club_hof_title_singular">Titel</message>
+    <message id="club_hof_trophy_cabinet">Trophäensammlung</message>
+    <message id="club_hof_latest_title">Jüngster Titel</message>
+    <message id="club_hof_season_unknown">Saison nicht erfasst</message>
     <message id="club_hof_official_matches">Pflichtspiele</message>
     <message id="club_hof_balance">Bilanz</message>
     <message id="club_hof_wdl">S / U / N</message>

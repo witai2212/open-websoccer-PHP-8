@@ -444,6 +444,13 @@ class ScoutingDataService {
             'team_matches' => $matches,
             'hired_by_user_id' => $hiredByUserId
         ), self::tablePrefix($websoccer) . 'scout', 'id = %d', (int) $scoutId);
+
+        // Task 1117: Die Kompetenz wird ab der ersten Einstellung dauerhaft
+        // fuer den einstellenden Manager sichtbar (nicht erst nach Vertragsende).
+        self::rememberScoutExpertiseForHiringUser($websoccer, $db, array(
+            'id' => (int) $scoutId,
+            'hired_by_user_id' => (int) $hiredByUserId
+        ));
     }
     
     public static function fireScout(WebSoccer $websoccer, DbConnection $db, $scoutId, $teamId) {
@@ -452,6 +459,9 @@ class ScoutingDataService {
             throw new Exception('scouting_err_scout_not_owned');
         }
         
+        // Task 1117: Altfaelle (vor dem Fix eingestellt) beim Entlassen ebenfalls merken.
+        self::rememberScoutExpertiseForHiringUser($websoccer, $db, $scout);
+
         // Close camps using this scout.
         $db->queryUpdate(array('status' => '0'), self::tablePrefix($websoccer) . 'scouting_camp',
             'team_id = %d AND scout_id = %d AND status = \'1\'', array((int) $teamId, (int) $scoutId));

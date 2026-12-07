@@ -102,4 +102,9 @@
     <message id="playertable_head_name">Nome</message>
     <message id="playertable_head_position">Posição</message>
 
+    <message id="settings_label_squadplanner_enabled">Ativar planeador de plantel</message>
+    <message id="settings_label_squadplanner_contract_risk_matches">Risco contratual a partir dos jogos restantes</message>
+    <message id="settings_label_squadplanner_auto_sell_limit">Limite de vendas automáticas</message>
+    <message id="settings_label_squadplanner_auto_loan_limit">Limite de empréstimos automáticos</message>
+    <message id="settings_label_squadplanner_auto_youth_limit">Limite de promoções de juniores automáticas</message>
 </messages>

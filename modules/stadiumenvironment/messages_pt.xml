@@ -44,4 +44,17 @@
 	<message id="stadiumfacility_pitchheating_desc">Proporciona melhores condições do relvado, assistência mais estável e menores consequências das lesões.</message>
 	<message id="stadiumfacility_scoutingoffice_name">Gabinete de prospeção</message>
 	<message id="stadiumfacility_scoutingoffice_desc">Melhora a prospeção juvenil e a qualidade das novas propostas de prospeção.</message>
+    <message id="stadiumenvironment_action">Ação</message>
+    <message id="stadiumenvironment_effect_summary">Efeitos ativos</message>
+    <message id="stadiumenvironment_effect_summary_hint">Só são considerados edifícios concluídos e ativos. Nos edifícios de ampliação, o nível superior concluído substitui os efeitos do edifício anterior exigido.</message>
+    <message id="stadiumenvironment_ground">Recinto do estádio</message>
+    <message id="stadiumenvironment_ground_empty">Ainda não foi construído nenhum edifício no recinto do estádio.</message>
+    <message id="stadiumenvironment_ground_hint">Edifícios concluídos e obras em curso num relance.</message>
+    <message id="stadiumenvironment_ground_placeholder">Ainda não existe imagem do edifício.</message>
+    <message id="stadiumenvironment_status">Estado</message>
+    <message id="stadiumenvironment_status_active">Ativo</message>
+    <message id="stadiumenvironment_status_buildable">Construível</message>
+    <message id="stadiumenvironment_status_construction">Em construção</message>
+    <message id="stadiumenvironment_status_locked">Bloqueado</message>
+    <message id="stadiumenvironment_status_replaced">Substituído</message>
 </messages>

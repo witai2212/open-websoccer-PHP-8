@@ -179,7 +179,8 @@ class TacticalStyleDataService {
                 'is_current' => ($bestStyle === $selected)
             ),
             'staff_advice' => self::getStaffAdvice($websoccer, $db, $i18n, $teamId, $selected, $currentFit, $bestStyle, $scores),
-            'change_effect' => $transition
+            'change_effect' => $transition,
+            'base_formation' => $humanTeam ? array('show' => FALSE) : self::buildBaseFormation($i18n, isset($team['formation']) ? $team['formation'] : '')
         );
     }
 
@@ -779,9 +780,63 @@ class TacticalStyleDataService {
         return $rows;
     }
 
+    /**
+     * Grundformation eines CPU-Vereins (cm23_verein.formation) lesbar aufbereiten.
+     * Format wie Aufstellungsseite/Simulation: Abwehr-DM-Mittelfeld-OM-Sturm-Aussenstuermer (5 oder 6 Teile, Summe 10).
+     * Leere oder ungueltige Werte: Standard 4-0-4-0-2-0, wie in SimulationFormationHelper und der CPU-Transferstrategie.
+     */
+    private static function buildBaseFormation($i18n, $formation) {
+        $raw = trim((string) $formation);
+        $values = self::parseBaseFormation($raw);
+        $isDefault = FALSE;
+        if ($values === FALSE) {
+            $values = array(4, 0, 4, 0, 2, 0);
+            $isDefault = TRUE;
+        }
+
+        $compact = array();
+        foreach ($values as $value) {
+            if ($value > 0) {
+                $compact[] = $value;
+            }
+        }
+
+        return array(
+            'show' => TRUE,
+            'is_default' => $isDefault,
+            'label' => implode('-', $compact),
+            'parts' => sprintf(self::message($i18n, 'tacticaldna_base_formation_parts'),
+                $values[0], $values[1] + $values[2] + $values[3], $values[4] + $values[5])
+        );
+    }
+
+    private static function parseBaseFormation($setup) {
+        if (!strlen($setup)) {
+            return FALSE;
+        }
+        $parts = explode('-', $setup);
+        if (count($parts) == 5) {
+            $parts[] = '0';
+        }
+        if (count($parts) != 6) {
+            return FALSE;
+        }
+        $values = array();
+        foreach ($parts as $part) {
+            if ($part === '' || !ctype_digit((string) $part)) {
+                return FALSE;
+            }
+            $values[] = (int) $part;
+        }
+        return (array_sum($values) == 10) ? $values : FALSE;
+    }
+
     private static function getTeam(WebSoccer $websoccer, DbConnection $db, $teamId) {
         try {
             $columns = 'id, name, user_id, nationalteam, status';
+            if (self::columnExists($db, $websoccer->getConfig('db_prefix') . '_verein', 'formation')) {
+                $columns .= ', formation';
+            }
             if (self::schemaReady($websoccer, $db)) {
                 $columns .= ', tactical_style, tactical_style_fit, tactical_style_effect, tactical_style_updated, tactical_style_last_change, tactical_style_change_effect, tactical_style_staff_advice, tactical_style_staff_advice_updated';
                 if (self::columnExists($db, $websoccer->getConfig('db_prefix') . '_verein', 'team_chemistry')) {

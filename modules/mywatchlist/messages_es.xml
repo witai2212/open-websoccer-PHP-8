@@ -32,4 +32,12 @@
 	<message id="button_delete_from_watchlist">Eliminar jugador de la lista de seguimiento</message>
 	<message id="watchlist_put_on_success">El jugador está ahora en tu lista de seguimiento</message>
     
+    <message id="watchlist_dialog_add_message">¿Añadir este jugador a la lista de seguimiento?</message>
+    <message id="watchlist_dialog_add_title">Lista de seguimiento</message>
+    <message id="watchlist_dialog_cancel">Cancelar</message>
+    <message id="watchlist_dialog_confirm_add">Añadir</message>
+    <message id="watchlist_dialog_confirm_remove">Quitar</message>
+    <message id="watchlist_dialog_remove_message">¿Quitar este jugador de la lista de seguimiento?</message>
+    <message id="watchlist_dialog_remove_title">Lista de seguimiento</message>
+    <message id="watchlist_dialog_request_error">No se ha podido actualizar la lista de seguimiento.</message>
 </messages>

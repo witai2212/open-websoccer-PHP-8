@@ -82,4 +82,6 @@
     <message id="copasudamericana_grouptable_goals">Goals</message>
     <message id="copasudamericana_grouptable_goalsreceived">Goals conceded</message>
     <message id="copasudamericana_grouptable_goaldiff">GD</message>
+    <message id="copalibertadores_eliminated">eliminated</message>
+    <message id="copasudamericana_eliminated">eliminated</message>
 </messages>

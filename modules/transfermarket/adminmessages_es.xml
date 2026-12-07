@@ -46,4 +46,8 @@
 	<message id="settings_label_computer_budget_subsidy_floor">Presupuesto base CPU</message>
 	<message id="settings_label_computer_budget_subsidy_floor_help">Los clubes CPU se completan automáticamente hasta este importe mínimo.</message>
 
+    <message id="settings_label_min_transfer_window">Bloqueo de traspaso tras un cambio</message>
+    <message id="settings_label_min_transfer_window_help">Días naturales durante los que un jugador traspasado de forma definitiva no puede volver a venderse, comprarse ni ponerse en la lista de transferibles. Las cesiones siguen siendo posibles.</message>
+    <message id="settings_label_precontract_decision_matches_min">Precontrato: decisión del jugador como pronto tras (partidos)</message>
+    <message id="settings_label_precontract_decision_matches_max">Precontrato: decisión del jugador como tarde tras (partidos)</message>
 </messages>

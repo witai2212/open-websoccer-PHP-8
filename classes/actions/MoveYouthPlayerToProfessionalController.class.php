@@ -305,7 +305,7 @@ class MoveYouthPlayerToProfessionalController implements IActionController {
                     (int) $player["team_id"],
                     $professionalPlayerId,
                     $playerName,
-                    $this->_i18n->getMessage("youthteam_makeprofessional")
+                    ClubPartnershipDataService::FIRST_OPTION_SOURCE_PROFESSIONAL_PROMOTION
                     );
             }
             

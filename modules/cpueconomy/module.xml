@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../module.dtd">
+<module version="1.0.0">
+
+    <settings>
+      <setting id="cpu_economy_mode" category="game" type="select" selection="off,shadow,live" default="off" />
+      <setting id="cpu_salary_cap_percent" category="game" type="number" default="55" />
+      <setting id="cpu_min_reserve_matches" category="game" type="number" default="8" />
+      <setting id="cpu_transfer_sale_to_pot_percent" category="game" type="number" default="70" />
+      <setting id="cpu_startcapital_base" category="game" type="number" default="20000000" />
+      <setting id="cpu_startcapital_salary_matches" category="game" type="number" default="15" />
+      <setting id="cpu_startcapital_superclub_bonus" category="game" type="number" default="25000000" />
+      <setting id="cpu_stadium_min_pitch_level" category="game" type="number" default="3" />
+      <setting id="tv_money_per_matchday_division_1" category="game" type="number" default="800000" />
+      <setting id="tv_money_per_matchday_division_2" category="game" type="number" default="400000" />
+      <setting id="tv_money_per_matchday_division_3" category="game" type="number" default="200000" />
+      <setting id="tv_money_per_matchday_division_4" category="game" type="number" default="100000" />
+      <setting id="superclub_investor_per_matchday" category="game" type="number" default="500000" />
+    </settings>
+
+    <admin>
+        <adminpage id="cpu_economy" permissionrole="r_admin" navcategory="statistics" filename="cpu-economy"/>
+    </admin>
+
+</module>

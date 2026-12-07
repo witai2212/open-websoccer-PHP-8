@@ -58,4 +58,5 @@
 	<message id="seasonrollover_title">Assistant de changement de saison</message>
 	<message id="seasonrollover_intro">Cet assistant réunit la fin de saison, les données temporaires UEFA, les nouvelles saisons, les coupes et les calendriers dans un seul processus contrôlé.</message>
 
+    <message id="generator_invalid_rounds">Le nombre d'exécutions n'est pas valide.</message>
 </messages>

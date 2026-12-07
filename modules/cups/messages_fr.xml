@@ -23,4 +23,36 @@
 	
 	<message id="uefatempgenerator_navlabel">Générer la table temporaire UEFA</message>
     
+    <message id="cups_eliminated">éliminé</message>
+    <message id="cups_current_phase">Vue actuelle</message>
+    <message id="cups_fixtures">Calendrier</message>
+    <message id="cups_grouptable_draws">Nuls</message>
+    <message id="cups_grouptable_goaldiff">Diff.</message>
+    <message id="cups_grouptable_goals">Buts</message>
+    <message id="cups_grouptable_goalsreceived">Buts encaissés</message>
+    <message id="cups_grouptable_losses">Défaites</message>
+    <message id="cups_grouptable_matches">J</message>
+    <message id="cups_grouptable_points">Points</message>
+    <message id="cups_grouptable_team">Club</message>
+    <message id="cups_grouptable_wins">Victoires</message>
+    <message id="cups_intro">Tous les tours, résultats et prochains matchs de la coupe nationale en un coup d'œil.</message>
+    <message id="cups_latest_results">Derniers résultats</message>
+    <message id="cups_matches_played">Matchs joués</message>
+    <message id="cups_my_club">Mon club</message>
+    <message id="cups_my_group">Groupe</message>
+    <message id="cups_my_last_match">Dernier match</message>
+    <message id="cups_my_next_match">Prochain match</message>
+    <message id="cups_next_matches">Prochains matchs</message>
+    <message id="cups_no_cup_found">La coupe nationale sélectionnée est introuvable.</message>
+    <message id="cups_no_group_table">Aucun classement n'est encore disponible pour ce groupe.</message>
+    <message id="cups_not_participating">ne participe pas</message>
+    <message id="cups_participants">Participants</message>
+    <message id="cups_prize_winner">Prime du vainqueur</message>
+    <message id="cups_rounds">Tours</message>
+    <message id="cups_rounds_subtitle">phase de groupes incluse</message>
+    <message id="cups_standings">Classement</message>
+    <message id="cups_still_in_competition">toujours en lice</message>
+    <message id="cups_teams">Clubs</message>
+    <message id="cups_winner">Tenant du titre</message>
+    <message id="cups_winner_open">encore ouvert</message>
 </messages>

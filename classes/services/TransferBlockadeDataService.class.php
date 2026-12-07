@@ -49,8 +49,29 @@ class TransferBlockadeDataService {
      * transfer. Existing rows remain unaffected because the new DB field starts
      * with zero and is populated only by future completed transfers.
      */
-    public static function isBlocked(WebSoccer $websoccer, DbConnection $db, $playerId) {
+    public static function isBlocked(WebSoccer $websoccer, DbConnection $db, $playerId, $includeLoan = true) {
+        // Task 1202: verliehene Spieler duerfen nicht verkauft / gelistet / geboten werden.
+        if ($includeLoan && self::isOnLoan($websoccer, $db, $playerId)) {
+            return true;
+        }
         return self::getBlockedUntil($websoccer, $db, $playerId) > $websoccer->getNowAsTimestamp();
+    }
+
+    /**
+     * Task 1202: true, wenn der Spieler aktuell verliehen ist (lending_owner_id > 0).
+     */
+    public static function isOnLoan(WebSoccer $websoccer, DbConnection $db, $playerId) {
+        $result = $db->querySelect(
+            'lending_owner_id',
+            $websoccer->getConfig('db_prefix') . '_spieler',
+            'id = %d',
+            (int) $playerId,
+            1
+        );
+        $player = $result->fetch_array();
+        $result->free();
+
+        return $player && (int) $player['lending_owner_id'] > 0;
     }
 
     /**
@@ -69,7 +90,11 @@ class TransferBlockadeDataService {
      * Throws a translated exception when a new sale, listing or offer is not
      * allowed. Loan actions intentionally do not use this assertion.
      */
-    public static function assertPermanentTransferAllowed(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $playerId) {
+    public static function assertPermanentTransferAllowed(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $playerId, $includeLoan = true) {
+        // Task 1202: verliehene Spieler duerfen nicht verkauft werden.
+        if ($includeLoan && self::isOnLoan($websoccer, $db, $playerId)) {
+            throw new Exception($i18n->getMessage('transfer_blocked_player_on_loan'));
+        }
         $remainingDays = self::getRemainingDays($websoccer, $db, $playerId);
         if ($remainingDays > 0) {
             throw new Exception($i18n->getMessage('transfer_blockade_active', $remainingDays));

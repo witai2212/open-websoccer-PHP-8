@@ -96,7 +96,7 @@
             id="leagues"
             template="league-details"
             navitem="true"
-            navweight="4"
+            navweight="8"
             model="LeagueDetailsModel"
             role="user,guest">
 	        <page

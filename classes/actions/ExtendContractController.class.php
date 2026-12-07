@@ -52,18 +52,22 @@ class ExtendContractController implements IActionController {
 			throw new Exception($this->_i18n->getMessage("extend-contract_player_is_unhappy"));
 		}
 		
-		$hasPrecontractOffers = PlayerPrecontractDataService::getOpenOfferCount(
-			$this->_websoccer,
-			$this->_db,
-			(int) $player["player_id"]
-		) > 0;
+		// Task 1117: Zugesagter Vorvertrag oder offenes Angebot -> keine Verlaengerung.
 		$hasAcceptedPrecontract = PlayerPrecontractDataService::hasAcceptedAgreement(
 			$this->_websoccer,
 			$this->_db,
 			(int) $player["player_id"]
 		);
-		if ($hasPrecontractOffers || $hasAcceptedPrecontract) {
+		if ($hasAcceptedPrecontract) {
 			throw new Exception($this->_i18n->getMessage("precontract_locked"));
+		}
+		$hasPrecontractOffers = PlayerPrecontractDataService::getOpenOfferCount(
+			$this->_websoccer,
+			$this->_db,
+			(int) $player["player_id"]
+		) > 0;
+		if ($hasPrecontractOffers) {
+			throw new Exception($this->_i18n->getMessage("precontract_extension_blocked_open_offers"));
 		}
 		
 		// check if player is already on market

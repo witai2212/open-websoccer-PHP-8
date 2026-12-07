@@ -99,4 +99,8 @@
     <message id="managerprofile_cpu_reason_media_pressure">forte pression médiatique</message>
     <message id="managerprofile_cpu_reason_poor_form">mauvaise forme persistante</message>
 
+    <message id="club_hof_latest_title">Dernier titre</message>
+    <message id="club_hof_season_unknown">Saison non enregistrée</message>
+    <message id="club_hof_title_singular">Titre</message>
+    <message id="club_hof_trophy_cabinet">Salle des trophées</message>
 </messages>

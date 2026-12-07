@@ -343,7 +343,9 @@ elseif ($show == 'dismiss') {
 			}
 			
 			$contractMatches = $player['vertrag_spiele'];
-			if (!empty($_POST['mincontractmatches']) && $_POST['mincontractmatches'] > $contractMatches) {
+			// Task 1117: keine Verlaengerung bei Vorvertrag/Angebot eines anderen Vereins.
+			$hasPrecontract = PlayerPrecontractDataService::hasExternalOfferOrAgreement($website, $db, (int) $player['id'], (int) $teamId);
+			if (!$hasPrecontract && !empty($_POST['mincontractmatches']) && $_POST['mincontractmatches'] > $contractMatches) {
 				$updateRequired = TRUE;
 				$contractMatches = $_POST['mincontractmatches'];
 			}

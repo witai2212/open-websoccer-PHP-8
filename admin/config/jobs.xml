@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- CM23 jobs | 2026-08-26 | Revision 1 -->
+<!-- CM23 jobs | 2026-08-26 | Revision 2 -->
 <!DOCTYPE jobs SYSTEM "jobs.dtd">
 <jobs>
     <job id="playerattributelimits" name="Limit player attributes and recalculate market values" name_de="Spielerwerte begrenzen und Marktwerte neu berechnen" class="PlayerAttributeLimitsJob" interval="1440" last_ping="" stop="0" error="" inittime="0"/>
@@ -10,11 +10,11 @@
     
     <job id="sim" name="Simulate open matches" name_de="Offene Spiele simulieren" class="SimulateMatchesJob" interval="1" last_ping="1742135935" stop="0" error="" inittime="0"/>
     
-    <job id="usractv" name="Compute and update user inactivity" name_de="Benutzerinaktivität berechnen und aktualisieren" class="UserInactivityCheckJob" interval="20" last_ping="1785807827" stop="1" error="" inittime="0"/>
+    <job id="usractv" name="Compute and update user inactivity" name_de="Benutzerinaktivität berechnen und aktualisieren" class="UserInactivityCheckJob" interval="20" last_ping="1789458766" stop="1" error="" inittime="0"/>
     
-    <job id="stats" name="Compute and update league statistics" name_de="Ligastatistiken berechnen und aktualisieren" class="UpdateStatisticsJob" interval="30" last_ping="1785871237" stop="1" error="" inittime="0"/>
+    <job id="stats" name="Compute and update league statistics" name_de="Ligastatistiken berechnen und aktualisieren" class="UpdateStatisticsJob" interval="30" last_ping="1789469144" stop="1" error="" inittime="0"/>
     
-    <job id="stadium" name="Accept stadium construction works and training camp bookings" name_de="Fällige Stadionerweiterungen und Trainingslager ausführen" class="AcceptStadiumConstructionWorkJob" interval="30" last_ping="1785871247" stop="1" error="" inittime="0"/>
+    <job id="stadium" name="Accept stadium construction works and training camp bookings" name_de="Fällige Stadionerweiterungen und Trainingslager ausführen" class="AcceptStadiumConstructionWorkJob" interval="30" last_ping="1789469154" stop="1" error="" inittime="0"/>
     
     <job id="comptransf" name="Execute computer transfers" name_de="Computer Teams führen Transfers druch" class="ComputerTransfersJob" interval="1" last_ping="1779710953" stop="0" error="" inittime="0"/>
 
@@ -22,13 +22,11 @@
     
     <job id="youth" name="Computer Youth" name_de="Generate youth team/matches" class="ComputerYouthTeamsJob" interval="1" last_ping="1779367558" stop="0" error="" inittime="0"/>
     
-    <job id="scouting" name="Process scouting matchday" name_de="Scouting-Spieltag verarbeiten" class="ScoutingMatchdayJob" interval="5" last_ping="1785871236" stop="1" error="" inittime="0"/>
+    <job id="scouting" name="Process scouting matchday" name_de="Scouting-Spieltag verarbeiten" class="ScoutingMatchdayJob" interval="5" last_ping="1789469144" stop="1" error="" inittime="0"/>
 
     <job id="trainingmatchday" name="Process automatic training plans" name_de="Automatische Trainingspläne verarbeiten" class="TrainingMatchdayJob" interval="5" last_ping="" stop="0" error="" inittime="0"/>
     
-    <job id="clubstaff" name="Process club staff salaries" name_de="Mitarbeitergehälter verarbeiten" class="ClubStaffMatchdayJob" interval="5" last_ping="1785871236" stop="1" error="" inittime="0"/>
-
-    <job id="managerprofiles" name="Process manager salaries" name_de="Managergehälter verarbeiten" class="ManagerProfileMatchdayJob" interval="5" last_ping="" stop="0" error="" inittime="0"/>
+    <job id="clubstaff" name="Process club staff salaries" name_de="Mitarbeitergehälter verarbeiten" class="ClubStaffMatchdayJob" interval="5" last_ping="1789469144" stop="1" error="" inittime="0"/>
 
     <job id="managercpu" name="Check CPU manager replacements" name_de="CPU-Managerwechsel prüfen" class="ManagerProfileReplacementJob" interval="5" last_ping="" stop="0" error="" inittime="0"/>
 </jobs>

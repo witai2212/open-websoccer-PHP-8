@@ -31,4 +31,13 @@
   <message id="settings_label_club_partnership_cpu_offer_chance">Probabilidade de uma proposta de um clube parceiro controlado pela CPU</message>
   <message id="settings_label_club_partnership_cpu_offer_chance_help">Probabilidade percentual por jornada processada e parceria mista ativa.</message>
 
+    <message id="clubpartnerships_parent">Clube principal</message>
+    <message id="clubpartnerships_partner">Clube parceiro</message>
+    <message id="clubpartnerships_status">Estado</message>
+    <message id="clubpartnerships_effects">Efeitos</message>
+    <message id="settings_label_club_partnerships_enabled">Ativar parcerias entre clubes</message>
+    <message id="settings_label_club_partnership_score_gap">Diferença mínima de pontuação entre clubes</message>
+    <message id="settings_label_club_partnership_development_bonus_percent">Bónus de desenvolvimento (%)</message>
+    <message id="settings_label_club_partnership_shared_scouting_bonus">Bónus de prospeção partilhada</message>
+    <message id="settings_label_club_partnership_first_option_days">Prazo de opção preferencial (dias)</message>
 </messages>

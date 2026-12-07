@@ -16,8 +16,13 @@
             template="myteam-overview"
             model="MyTeamModel"
             navitem="true"
-            navweight="2"
+            navweight="3"
             role="user">
+            <page
+                id="extend-contract"
+                model="PlayerDetailsModel"
+                template="extend-contract"
+                role="user" />
   		</page>
 
     </pages>

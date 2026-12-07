@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../messages.dtd">
+<messages>
+  <message id="settings_label_friendly_enabled">Freundschaftsspiele aktiv</message>
+  <message id="settings_label_friendly_max_per_week">Freundschaftsspiele pro Woche</message>
+  <message id="settings_label_friendly_max_per_week_help">Je Verein und Kalenderwoche (Mo–So).</message>
+  <message id="settings_label_friendly_max_open_requests">Max. offene Angebote je Manager</message>
+  <message id="settings_label_friendly_max_futuredays">Termine bis zu X Tage im Voraus</message>
+  <message id="settings_label_friendly_weekdays">Erlaubte Wochentage</message>
+  <message id="settings_label_friendly_weekdays_help">ISO: 1=Mo … 7=So, kommagetrennt. Standard 3,4 (Mi/Do).</message>
+  <message id="settings_label_friendly_kickoff_time">Anstoßzeit</message>
+  <message id="settings_label_friendly_kickoff_time_help">HH:MM</message>
+  <message id="settings_label_friendly_accept_hours_in_advance">Annahme bis X Stunden vor Anstoß</message>
+  <message id="settings_label_friendly_income_share_percent">Anteil Gast an Zuschauereinnahmen (%)</message>
+  <message id="settings_label_friendly_cpu_accept">CPU-Vereine nehmen Angebote an</message>
+  <message id="settings_label_friendly_cpu_accept_chance">CPU-Annahmechance je Prüfung (%)</message>
+  <message id="settings_label_friendly_cpu_accept_chance_help">Prüfung höchstens alle 3 Std.; +15 bei &lt; 48 Std., +10 bei stärkerem Gegner.</message>
+  <message id="settings_label_friendly_cpu_create_requests">CPU-Vereine stellen Angebote ein</message>
+  <message id="settings_label_friendly_cpu_create_chance">Chance je Durchlauf für neues CPU-Angebot (%)</message>
+  <message id="settings_label_friendly_cpu_max_open_requests">Max. offene CPU-Angebote</message>
+  <message id="settings_label_friendly_cpu_vs_cpu">CPU gegen CPU erlauben</message>
+  <message id="settings_label_friendly_cpu_vs_cpu_help">Erhöht die Simulationslast.</message>
+  <message id="settings_label_friendly_satisfaction_bonus">Zufriedenheitsbonus</message>
+  <message id="settings_label_friendly_satisfaction_bonus_help">Für Spieler mit wenig Saisoneinsätzen, die im Freundschaftsspiel spielen.</message>
+  <message id="settings_label_friendly_satisfaction_max_season_matches">Bonus bis max. Saisoneinsätze</message>
+</messages>

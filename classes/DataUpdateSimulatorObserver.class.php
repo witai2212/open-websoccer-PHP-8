@@ -1,4 +1,5 @@
 <?php
+// CM23 Task 1013 | 2026-08-26 | Revision 1
 /******************************************************
 
   This file is part of OpenWebSoccer-Sim.
@@ -54,8 +55,15 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 	 */
 	public function onBeforeMatchStarts(SimulationMatch $match) {
 		// compute sold tickets
+		// Task 1117: Ein verwaltetes neutrales Finalstadion (Task 1007, 50/50-Teilung)
+		// muss trotz "fremdem Stadion" Zuschauer/Einnahmen berechnen.
+		$isManagedFinalStadium = FALSE;
+		if ($match->isAtForeignStadium && class_exists('InternationalCupFinalDataService')) {
+			$isManagedFinalStadium = InternationalCupFinalDataService::getManagedFinalStadiumIdForMatch(
+				$this->_websoccer, $this->_db, $match->id) > 0;
+		}
 		if (($this->_websoccer->getConfig('sim_income_trough_friendly') || $match->type !== 'Freundschaft')
-				&& !$match->isAtForeignStadium) {
+				&& (!$match->isAtForeignStadium || $isManagedFinalStadium)) {
 			SimulationAudienceCalculator::computeAndSaveAudience($this->_websoccer, $this->_db, $match);
 		}
 		
@@ -111,6 +119,10 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 			// points and statistics
 			if ($match->type == 'Ligaspiel') {
 				$this->updateTeams($match);
+				// CM23 Task 1207: TV-Geld und Investor (nur im Modus live der CPU-Wirtschaft)
+				if (class_exists('ComputerEconomyDataService')) {
+					ComputerEconomyDataService::creditLeagueMatchMediaIncome($this->_websoccer, $this->_db, $match);
+				}
 			} else if (strlen($match->cupRoundGroup)) {
 				$this->updateTeamsOfCupGroupMatch($match);
 				SimulationCupMatchHelper::checkIfMatchIsLastMatchOfGroupRoundAndCreateFollowingMatches($this->_websoccer, $this->_db, $match);
@@ -122,6 +134,22 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 			
 			// highscore and fan popularity
 			$this->updateUsers($match);
+
+			// Pay the active human managers of both clubs for this completed match.
+			if (!$match->homeTeam->isNationalTeam) {
+				PrivateAccountDataService::payManagerSalaryForMatch(
+					$this->_websoccer,
+					$this->_db,
+					$match->homeTeam->id
+				);
+			}
+			if (!$match->guestTeam->isNationalTeam) {
+				PrivateAccountDataService::payManagerSalaryForMatch(
+					$this->_websoccer,
+					$this->_db,
+					$match->guestTeam->id
+				);
+			}
 		}
 		
 		// delete formations
@@ -173,6 +201,11 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 		if (count($columns)) {
 			$fromTable = $this->_websoccer->getConfig('db_prefix') . '_spieler';
 			$this->_db->queryUpdate($columns, $fromTable, 'id = %d', $player->id);
+		}
+
+		// Task 1117b: Spielpraxis macht Spieler mit wenig Saisoneinsaetzen zufriedener.
+		if (class_exists('FriendlyMatchDataService')) {
+			FriendlyMatchDataService::applySatisfactionBonus($this->_websoccer, $this->_db, $player->id, $player->getMinutesPlayed());
 		}
 	}
 	
@@ -395,7 +428,7 @@ class DataUpdateSimulatorObserver implements ISimulatorObserver {
 		// automatisch erzwungen verlängert werden. Der aktuelle CPU-Verein nimmt
 		// stattdessen mit einem eigenen Gegenangebot an der Entscheidung teil.
 		$precontractLimit = max(1, (int) $this->_websoccer->getConfig('contract_max_number_of_remaining_matches'));
-		if ($newMatches < $precontractLimit
+		if ($newMatches <= $precontractLimit
 				&& PlayerPrecontractDataService::hasExternalOfferOrAgreement(
 					$this->_websoccer,
 					$this->_db,

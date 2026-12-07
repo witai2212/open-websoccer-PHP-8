@@ -28,6 +28,7 @@ class DailyBriefingDataService {
             'generated_at' => $now,
             'cards' => array(),
             'items' => array(),
+            'tiles' => array(),
             'links' => self::buildQuickLinks($websoccer)
         );
 
@@ -43,6 +44,7 @@ class DailyBriefingDataService {
         $data['has_team'] = TRUE;
         $data['team'] = $team;
         $data['cards'] = self::buildStatusCards($websoccer, $i18n, $team);
+        $data['tiles'] = self::buildAreaTiles($websoccer, $db, $i18n, $team, $teamId, $now);
 
         $items = array();
         self::addThresholdItems($websoccer, $i18n, $items, $team);
@@ -79,6 +81,82 @@ class DailyBriefingDataService {
         $team = $result->fetch_array();
         $result->free();
         return $team ? $team : null;
+    }
+
+    /**
+     * Bereichskacheln fuer die Buero-Startseite (Mannschaft, Transfers, Finanzen).
+     * Liefert je Kachel: key, icon, title, value, value_type (text|money), detail, link.
+     */
+    private static function buildAreaTiles(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $team, $teamId, $now) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $tiles = array();
+
+        // Mannschaft: naechstes Spiel + verletzte/gesperrte Spieler
+        $nextMatchText = $i18n->getMessage('dailybriefing_tile_team_nomatch');
+        if (self::tableExists($db, $prefix . '_spiel')) {
+            $from = $prefix . '_spiel M '
+                . 'INNER JOIN ' . $prefix . '_verein H ON H.id = M.home_verein '
+                . 'INNER JOIN ' . $prefix . '_verein G ON G.id = M.gast_verein';
+            $where = "M.berechnet = '0' AND M.blocked = '0' AND M.datum >= %d AND (M.home_verein = %d OR M.gast_verein = %d) ORDER BY M.datum ASC";
+            $result = $db->querySelect('M.home_verein,H.name AS home_name,G.name AS guest_name', $from, $where, array((int) $now, (int) $teamId, (int) $teamId), 1);
+            $row = $result->fetch_array();
+            $result->free();
+            if ($row) {
+                $opponent = ((int) $row['home_verein'] === (int) $teamId) ? $row['guest_name'] : $row['home_name'];
+                $nextMatchText = sprintf($i18n->getMessage('dailybriefing_tile_team_nextmatch'), $opponent);
+            }
+        }
+        $result = $db->querySelect('SUM(CASE WHEN verletzt > 0 THEN 1 ELSE 0 END) AS injured, SUM(CASE WHEN gesperrt > 0 THEN 1 ELSE 0 END) AS blocked',
+            $prefix . '_spieler', 'status = 1 AND verein_id = %d', (int) $teamId, 1);
+        $row = $result->fetch_array();
+        $result->free();
+        $tiles[] = array(
+            'key' => 'team',
+            'icon' => 'icon-group',
+            'title' => $i18n->getMessage('dailybriefing_tile_team'),
+            'value' => $nextMatchText,
+            'value_type' => 'text',
+            'detail' => sprintf($i18n->getMessage('dailybriefing_tile_team_absent'), (int) ($row ? $row['injured'] : 0), (int) ($row ? $row['blocked'] : 0)),
+            'link' => $websoccer->getInternalUrl('myteam')
+        );
+
+        // Transfers: offene Angebote und Leihanfragen (gleiche Bedingungen wie die Inbox-Hinweise)
+        $offers = 0;
+        if (self::tableExists($db, $prefix . '_transfer_offer')) {
+            $result = $db->querySelect('COUNT(*) AS hits', $prefix . '_transfer_offer', 'receiver_club_id = %d AND rejected_date = 0', (int) $teamId, 1);
+            $row = $result->fetch_array();
+            $result->free();
+            $offers = $row ? (int) $row['hits'] : 0;
+        }
+        $loanRequests = 0;
+        if (self::tableExists($db, $prefix . '_loan_request')) {
+            $result = $db->querySelect('COUNT(*) AS hits', $prefix . '_loan_request', "lender_team_id = %d AND status = 'open'", (int) $teamId, 1);
+            $row = $result->fetch_array();
+            $result->free();
+            $loanRequests = $row ? (int) $row['hits'] : 0;
+        }
+        $tiles[] = array(
+            'key' => 'transfers',
+            'icon' => 'icon-exchange',
+            'title' => $i18n->getMessage('dailybriefing_tile_transfers'),
+            'value' => sprintf($i18n->getMessage('dailybriefing_tile_transfers_value'), $offers),
+            'value_type' => 'text',
+            'detail' => sprintf($i18n->getMessage('dailybriefing_tile_transfers_detail'), $loanRequests),
+            'link' => $websoccer->getInternalUrl('transferoffers')
+        );
+
+        // Finanzen: Kontostand (bereits mit dem Verein geladen)
+        $tiles[] = array(
+            'key' => 'finance',
+            'icon' => 'icon-briefcase',
+            'title' => $i18n->getMessage('dailybriefing_tile_finance'),
+            'value' => (int) $team['finanz_budget'],
+            'value_type' => 'money',
+            'detail' => $i18n->getMessage('dailybriefing_tile_finance_detail'),
+            'link' => $websoccer->getInternalUrl('finance')
+        );
+
+        return $tiles;
     }
 
     private static function buildStatusCards(WebSoccer $websoccer, I18n $i18n, $team) {

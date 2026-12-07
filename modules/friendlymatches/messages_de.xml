@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../messages.dtd">
+<messages>
+  <message id="friendly-matchrequests_navlabel">Freundschaftsspiele</message>
+  <message id="friendly-matchrequests-create_navlabel">Freundschaftsspiel anbieten</message>
+  <message id="friendly_createnew">Freundschaftsspiel anbieten</message>
+  <message id="friendly_rules_info">Freundschaftsspiele finden nur an spielfreien Tagen (Mittwoch/Donnerstag) statt, wenn beide Vereine an dem Tag kein anderes Spiel haben. Höchstens %d Freundschaftsspiel(e) pro Woche. Die Zuschauereinnahmen werden geteilt (Gast: %d %%). Keine Tabellen- oder Statistikwertung, kein Gehalt pro Spiel. Ein später angesetztes Liga- oder Pokalspiel hat Vorrang.</message>
+  <message id="friendly_none_available">Derzeit gibt es keine offenen Angebote für Freundschaftsspiele.</message>
+  <message id="friendly_strength">Stärke</message>
+  <message id="friendly_computer_team">Computer</message>
+  <message id="friendly_cancel">Zurückziehen</message>
+  <message id="friendly_accept">Annehmen</message>
+  <message id="friendly_no_dates">Für deinen Verein gibt es derzeit keinen freien Termin (spielfreier Tag, Wochenlimit oder offenes Angebot in derselben Woche).</message>
+  <message id="friendly_create_info">Andere Manager und Computer-Vereine können dein Angebot annehmen. Du bist Gastgeber.</message>
+  <message id="friendly_create_date">Termin</message>
+  <message id="friendly_create_success">Dein Angebot für ein Freundschaftsspiel wurde veröffentlicht.</message>
+  <message id="friendly_cancel_success">Dein Angebot wurde zurückgezogen.</message>
+  <message id="friendly_accept_success">Das Freundschaftsspiel wurde angesetzt.</message>
+  <message id="friendly_accept_success_details">Du findest es in deinem Spielplan.</message>
+  <message id="friendly_accept_notification"><strong>{team}</strong> hat dein Angebot für ein Freundschaftsspiel am {date} angenommen.</message>
+  <message id="friendly_cancelled_notification">Das Freundschaftsspiel gegen <strong>{team}</strong> am {date} wurde abgesagt, weil an diesem Tag ein Pflichtspiel angesetzt wurde.</message>
+  <message id="friendly_err_invalid_date">Dieser Termin ist für ein Freundschaftsspiel nicht möglich.</message>
+  <message id="friendly_err_team_has_match">Dein Verein hat an diesem Tag bereits ein Spiel.</message>
+  <message id="friendly_err_week_limit">Das Wochenlimit für Freundschaftsspiele ist erreicht (inkl. offener Angebote).</message>
+  <message id="friendly_err_not_enough_players">Dein Verein hat keine 11 einsatzfähigen Spieler.</message>
+  <message id="friendly_err_too_many_requests">Du hast bereits die maximale Anzahl offener Angebote.</message>
+  <message id="friendly_err_request_not_found">Das Angebot existiert nicht mehr.</message>
+  <message id="friendly_err_not_own_request">Das ist nicht dein Angebot.</message>
+  <message id="friendly_err_own_request">Du kannst dein eigenes Angebot nicht annehmen.</message>
+  <message id="friendly_err_too_late">Das Angebot kann nicht mehr angenommen werden, das Spiel beginnt zu bald.</message>
+  <message id="friendly_err_opponent_unavailable">Der Gastgeber hat an diesem Tag keinen Platz mehr für dieses Spiel.</message>
+</messages>

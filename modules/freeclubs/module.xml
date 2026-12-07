@@ -18,7 +18,7 @@
             template="freeclubs"
             model="FreeClubsModel"
             role="user,guest"
-            navitem="true"
+            navitem="false"
             navweight="12"/>
 
     </pages> 

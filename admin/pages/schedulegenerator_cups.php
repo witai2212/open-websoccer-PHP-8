@@ -46,9 +46,21 @@ if ($show === "generate") {
      *
      * Cup rounds are NOT archived separately.
      */
-    CupScheduleDataService::createFirstCupMatch($website, $db);
-    
-    echo createSuccessMessage($i18n->getMessage("generator_success"), "");
+    $report = CupScheduleDataService::createFirstCupMatch($website, $db);
+
+    // CM23 Task 1119: show which cups were created and which failed
+    if (!empty($report['failed'])) {
+        $failedLines = array();
+        foreach ($report['failed'] as $failed) {
+            $failedLines[] = htmlspecialchars($failed['cup'] . ': ' . $failed['message'], ENT_QUOTES, 'UTF-8');
+        }
+        echo createErrorMessage($i18n->getMessage("generator_error"), implode('<br>', $failedLines));
+    }
+
+    $createdText = !empty($report['created'])
+        ? htmlspecialchars(implode(', ', $report['created']), ENT_QUOTES, 'UTF-8')
+        : '-';
+    echo createSuccessMessage($i18n->getMessage("generator_success"), $createdText);
     
     echo "<p>&raquo; <a href=\"?site=manage&amp;entity=cup\">"
         . htmlspecialchars($i18n->getMessage("back_label"), ENT_QUOTES, 'UTF-8')

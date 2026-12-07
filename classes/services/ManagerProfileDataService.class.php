@@ -1,4 +1,5 @@
 <?php
+// CM23 Task 1013 | 2026-08-26 | Revision 1
 /******************************************************
 
   This file is part of OpenWebSoccer-Sim.
@@ -376,42 +377,15 @@ class ManagerProfileDataService {
     }
 
     public static function processMatchdaySalaries(WebSoccer $websoccer, DbConnection $db) {
-        if (!self::isSchemaReady($websoccer, $db)) {
-            return array('processed' => 0, 'amount' => 0, 'skipped' => true, 'reason' => 'schema');
-        }
-        if (!self::getOptionalBooleanConfig($websoccer, 'manager_profile_salaries_enabled', TRUE)) {
-            return array('processed' => 0, 'amount' => 0, 'skipped' => true, 'reason' => 'disabled');
-        }
-
-        $lastProcessed = self::getLastProcessedMatchId($websoccer, $db);
-        $latestCompleted = self::getLatestCompletedMatchId($websoccer, $db);
-        if ($latestCompleted <= 0 || $latestCompleted <= $lastProcessed) {
-            return array('processed' => 0, 'amount' => 0, 'skipped' => true, 'last' => $lastProcessed, 'latest' => $latestCompleted);
-        }
-
-        $prefix = $websoccer->getConfig('db_prefix');
-        $sql = "SELECT A.team_id, P.salary_per_match, P.display_name "
-            . "FROM " . $prefix . "_manager_assignment AS A "
-            . "INNER JOIN " . $prefix . "_manager_profile AS P ON P.id = A.manager_id "
-            . "INNER JOIN " . $prefix . "_verein AS T ON T.id = A.team_id "
-            . "WHERE A.status = 'active' AND P.status = 'active' AND T.status = '1' AND P.salary_per_match > 0";
-        $result = $db->executeQuery($sql);
-        $processed = 0;
-        $total = 0;
-        while ($row = $result->fetch_array()) {
-            $teamId = (int) $row['team_id'];
-            $salary = (int) $row['salary_per_match'];
-            if ($teamId < 1 || $salary <= 0) {
-                continue;
-            }
-            BankAccountDataService::debitAmount($websoccer, $db, $teamId, $salary, 'managerprofile_account_salary_subject', 'managerprofile_account_sender');
-            $processed++;
-            $total += $salary;
-        }
-        $result->free();
-
-        self::setLastProcessedMatchId($websoccer, $db, $latestCompleted);
-        return array('processed' => $processed, 'amount' => $total, 'skipped' => false, 'last' => $lastProcessed, 'latest' => $latestCompleted);
+        // Task 1013 pays salaries directly with the completed match. Keeping the
+        // former batch entry point as a no-op prevents duplicate club debits on
+        // installations that still invoke the old job from a cached job list.
+        return array(
+            'processed' => 0,
+            'amount' => 0,
+            'skipped' => true,
+            'reason' => 'paid_with_completed_match'
+        );
     }
 
     public static function processCpuManagerReplacements(WebSoccer $websoccer, DbConnection $db, I18n $i18n) {

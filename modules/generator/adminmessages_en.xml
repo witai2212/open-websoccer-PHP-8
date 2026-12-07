@@ -58,4 +58,5 @@
 	<message id="seasonrollover_title">Season rollover assistant</message>
 	<message id="seasonrollover_intro">This assistant combines the end of the season, UEFA temporary data, new seasons, cups and fixture lists into one controlled workflow.</message>
 
+    <message id="generator_invalid_rounds">The number of runs is invalid.</message>
 </messages>

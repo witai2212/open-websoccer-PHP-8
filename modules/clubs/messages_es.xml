@@ -99,4 +99,8 @@
     <message id="managerprofile_cpu_reason_media_pressure">alta presión mediática</message>
     <message id="managerprofile_cpu_reason_poor_form">mala racha prolongada</message>
 
+    <message id="club_hof_latest_title">Último título</message>
+    <message id="club_hof_season_unknown">Temporada no registrada</message>
+    <message id="club_hof_title_singular">Título</message>
+    <message id="club_hof_trophy_cabinet">Vitrina de trofeos</message>
 </messages>

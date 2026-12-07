@@ -42,6 +42,12 @@ if (!function_exists('seasonCompletionGetEligibleSeasons')) {
                 WHERE M.berechnet = \'0\'
                 AND M.saison_id = S.id
             )
+            AND EXISTS (
+                SELECT 1
+                FROM ' . $conf['db_prefix'] . '_spiel AS LM
+                WHERE LM.saison_id = S.id
+                AND LM.spieltyp = \'Ligaspiel\'
+            )
             ORDER BY L.name ASC, S.name ASC';
         
         $result = $db->querySelect(
@@ -272,6 +278,21 @@ if (!function_exists('seasonCompletionCompleteSingleSeason')) {
                 throw new Exception('Season cannot be completed because not all matches have been calculated.');
             }
 
+            // A season without any league match must not be completed
+            $leagueMatchesResult = $db->querySelect(
+                'COUNT(*) AS league_matches',
+                $conf['db_prefix'] . '_spiel',
+                'saison_id = %d AND spieltyp = \'Ligaspiel\'',
+                (int) $season['id'],
+                1
+                );
+            $leagueMatchesRow = $leagueMatchesResult->fetch_array();
+            $leagueMatchesResult->free();
+
+            if (empty($leagueMatchesRow['league_matches'])) {
+                throw new Exception('Season cannot be completed because it has no league matches.');
+            }
+
             $managerMissionsActive = (
                 class_exists('ManagerMissionsDataService')
                 && ManagerMissionsDataService::isEnabled($website)
@@ -475,7 +496,8 @@ if (!function_exists('seasonCompletionCompleteSingleSeason')) {
                         'rank'          => (int) $rank,
                         'date_recorded' => $website->getNowAsTimestamp()
                     ),
-                    $conf['db_prefix'] . '_achievement'
+                    $conf['db_prefix'] . '_achievement',
+                    TRUE
                     );
                 
                 
@@ -817,6 +839,21 @@ if (!$show) {
 
     if (!empty($openMatchesRow['open_matches'])) {
         throw new Exception('Season cannot be completed because not all matches have been calculated.');
+    }
+
+    // A season without any league match must not be completed
+    $leagueMatchesResult = $db->querySelect(
+        'COUNT(*) AS league_matches',
+        $conf['db_prefix'] . '_spiel',
+        'saison_id = %d AND spieltyp = \'Ligaspiel\'',
+        (int) $id,
+        1
+    );
+    $leagueMatchesRow = $leagueMatchesResult->fetch_array();
+    $leagueMatchesResult->free();
+
+    if (empty($leagueMatchesRow['league_matches'])) {
+        throw new Exception('Season cannot be completed because it has no league matches.');
     }
 
     ?>

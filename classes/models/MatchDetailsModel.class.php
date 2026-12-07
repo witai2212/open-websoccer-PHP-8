@@ -29,13 +29,13 @@ class MatchDetailsModel implements IModel {
 	private $_db;
 	private $_i18n;
 	private $_websoccer;
-	
+
 	public function __construct($db, $i18n, $websoccer) {
 		$this->_db = $db;
 		$this->_i18n = $i18n;
 		$this->_websoccer = $websoccer;
 	}
-	
+
 	/**
 	 * (non-PHPdoc)
 	 * @see IModel::renderView()
@@ -43,20 +43,20 @@ class MatchDetailsModel implements IModel {
 	public function renderView() {
 		return TRUE;
 	}
-	
+
 	/**
 	 * (non-PHPdoc)
 	 * @see IModel::getTemplateParameters()
 	 */
 	public function getTemplateParameters() {
-		
+
 		$matchId = (int) $this->_websoccer->getRequestParameter('id');
 		if ($matchId < 1) {
 			throw new Exception($this->_i18n->getMessage(MSG_KEY_ERROR_PAGENOTFOUND));
 		}
-		
+
 		$match = MatchesDataService::getMatchById($this->_websoccer, $this->_db, $matchId);
-		
+
 		if (!isset($match['match_id'])) {
 			throw new Exception($this->_i18n->getMessage(MSG_KEY_ERROR_PAGENOTFOUND));
 		}
@@ -76,13 +76,13 @@ class MatchDetailsModel implements IModel {
 		$managerResult->free();
 		$match['match_home_user_id'] = ($managerSnapshot && isset($managerSnapshot['match_home_user_id'])) ? (int) $managerSnapshot['match_home_user_id'] : 0;
 		$match['match_guest_user_id'] = ($managerSnapshot && isset($managerSnapshot['match_guest_user_id'])) ? (int) $managerSnapshot['match_guest_user_id'] : 0;
-		
+
 		$allowTacticChanges = FALSE;
-		
+
 		$reportmessages = array();
 		if ($match['match_minutes'] > 0) {
 			$reportmessages = MatchesDataService::getMatchReportMessages($this->_websoccer, $this->_db, $this->_i18n, $matchId);
-			
+
 			$userTeamId = $this->_websoccer->getUser()->getClubId($this->_websoccer, $this->_db);
 			$userNationalTeamId = NationalteamsDataService::getNationalTeamManagedByCurrentUser($this->_websoccer, $this->_db);
 			if (!$match['match_simulated'] && $this->_websoccer->getConfig('sim_allow_livechanges') 
@@ -91,7 +91,7 @@ class MatchDetailsModel implements IModel {
 				$allowTacticChanges = TRUE;
 			}
 		}
-		
+
 		// collect strikers
 		$homeStrikerMessages = array();
 		$guestStrikerMessages = array();
@@ -105,11 +105,11 @@ class MatchDetailsModel implements IModel {
 				}
 			}
 		}
-		
+
 		return array('match' => $match, 'reportmessages' => $reportmessages, 'allowTacticChanges' => $allowTacticChanges,
 				'homeStrikerMessages' => $homeStrikerMessages, 'guestStrikerMessages' => $guestStrikerMessages);
 	}
-	
+
 }
 
 ?>

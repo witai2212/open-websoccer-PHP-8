@@ -129,9 +129,9 @@
             id="trainingcamp"
             template="trainingcamp"
             model="TrainingCampsModel"
-            parentItem="office"
+            parentItem="myteam"
             navitem="true"
-            navweight="5"
+            navweight="4"
             role="user">
             <page
 	            id="camp-details"

@@ -46,4 +46,8 @@
 	<message id="settings_label_computer_budget_subsidy_floor">Budget de base des clubs IA</message>
 	<message id="settings_label_computer_budget_subsidy_floor_help">Les clubs contrôlés par l'IA sont automatiquement crédités jusqu'à ce montant minimal.</message>
 
+    <message id="settings_label_min_transfer_window">Blocage de transfert après un changement de club</message>
+    <message id="settings_label_min_transfer_window_help">Jours calendaires pendant lesquels un joueur transféré définitivement ne peut pas être revendu, acheté ni placé sur la liste des transferts. Les prêts restent possibles.</message>
+    <message id="settings_label_precontract_decision_matches_min">Pré-contrat : décision du joueur au plus tôt après (matchs)</message>
+    <message id="settings_label_precontract_decision_matches_max">Pré-contrat : décision du joueur au plus tard après (matchs)</message>
 </messages>

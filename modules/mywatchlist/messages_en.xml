@@ -32,4 +32,12 @@
 	<message id="button_delete_from_watchlist">Remove player from watchlist</message>
 	<message id="watchlist_put_on_success">The player is now on your watchlist</message>
     
+    <message id="watchlist_dialog_add_message">Add this player to the watchlist?</message>
+    <message id="watchlist_dialog_add_title">Watchlist</message>
+    <message id="watchlist_dialog_cancel">Cancel</message>
+    <message id="watchlist_dialog_confirm_add">Add</message>
+    <message id="watchlist_dialog_confirm_remove">Remove</message>
+    <message id="watchlist_dialog_remove_message">Remove this player from the watchlist?</message>
+    <message id="watchlist_dialog_remove_title">Watchlist</message>
+    <message id="watchlist_dialog_request_error">The watchlist could not be updated.</message>
 </messages>

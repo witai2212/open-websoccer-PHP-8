@@ -11,4 +11,5 @@
 	<message id="button_approve">Freigeben</message> 
 	
 	<message id="transferoffer_approval_success">Der Transfer wurde erfolgreich durchgeführt.</message> 
+    <message id="transferoffers_offer_cancellation_notfound">Das Angebot wurde entweder gelöscht oder bereits durchgeführt.</message>
 </messages>

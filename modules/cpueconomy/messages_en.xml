@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="tv_money_subject">TV money</message>
+    <message id="tv_money_sender">TV marketing</message>
+    <message id="superclub_investor_subject">Investor contribution</message>
+    <message id="superclub_investor_sender">Investor</message>
+    <message id="cpu_season_opening_subject">Season opening</message>
+    <message id="cpu_season_opening_sender">League association</message>
+</messages>

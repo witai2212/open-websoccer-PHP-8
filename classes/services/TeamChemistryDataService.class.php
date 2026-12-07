@@ -206,6 +206,13 @@ class TeamChemistryDataService {
             $factors['manager_profile'] = array('score' => 50, 'detail' => '');
         }
 
+        // Task 1117b: Freundschaftsspiele der letzten 21 Tage.
+        if (class_exists('FriendlyMatchDataService')) {
+            $factors['friendlies'] = FriendlyMatchDataService::getChemistryFactor($websoccer, $db, $teamId);
+        } else {
+            $factors['friendlies'] = array('score' => 50, 'detail' => '');
+        }
+
         $weights = array(
             'nationality' => 15,
             'settled' => 20,
@@ -219,7 +226,8 @@ class TeamChemistryDataService {
             'staff' => 5,
             'tactical_style' => 10,
             'manager_character' => 5,
-            'manager_profile' => 5
+            'manager_profile' => 5,
+            'friendlies' => 5
         );
 
         $score = 0;
@@ -236,7 +244,7 @@ class TeamChemistryDataService {
     }
 
     private static function emptyFactors() {
-        $keys = array('nationality', 'settled', 'formation', 'captain', 'transfers', 'happiness', 'personality', 'trainingcamp', 'training', 'staff', 'tactical_style', 'manager_character', 'manager_profile');
+        $keys = array('nationality', 'settled', 'formation', 'captain', 'transfers', 'happiness', 'personality', 'trainingcamp', 'training', 'staff', 'tactical_style', 'manager_character', 'manager_profile', 'friendlies');
         $factors = array();
         foreach ($keys as $key) {
             $factors[$key] = array('score' => 50, 'detail' => '');

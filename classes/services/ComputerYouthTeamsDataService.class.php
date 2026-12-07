@@ -1610,10 +1610,12 @@ class ComputerYouthTeamsDataService {
             return;
         }
         
-        self::changeTeamBudgetDirectly($websoccer, $db, (int) $homeTeam["team_id"], 0 - $amount);
-        self::changeTeamBudgetDirectly($websoccer, $db, (int) $guestTeam["team_id"], $amount);
-        self::createComputerYouthAccountStatement($websoccer, $db, $homeTeam, 0 - $amount, "youthteam_matchrequest_reward_subject", $guestTeam["team_name"]);
-        self::createComputerYouthAccountStatement($websoccer, $db, $guestTeam, $amount, "youthteam_matchrequest_reward_subject", $homeTeam["team_name"]);
+        // CM23 Task 1207: ueber die normalen Buchungen (Kontoauszug, CPU-Schattenkonto, CPU-Mindestbudget)
+        // statt Budget direkt zu aendern und den Kontoauszug getrennt zu schreiben.
+        if ((int) $amount > 0) {
+            BankAccountDataService::debitAmount($websoccer, $db, (int) $homeTeam["team_id"], (int) $amount, "youthteam_matchrequest_reward_subject", $guestTeam["team_name"]);
+            BankAccountDataService::creditAmount($websoccer, $db, (int) $guestTeam["team_id"], (int) $amount, "youthteam_matchrequest_reward_subject", $homeTeam["team_name"]);
+        }
     }
     
     /**

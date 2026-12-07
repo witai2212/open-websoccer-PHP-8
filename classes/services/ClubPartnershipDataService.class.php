@@ -562,10 +562,17 @@ class ClubPartnershipDataService {
             return;
         }
 
-        $sourceKey = self::FIRST_OPTION_SOURCE_PROFESSIONAL_TRANSFER;
-        if (stripos((string) $source, 'Jugend') !== false || stripos((string) $source, 'youth') !== false || stripos((string) $source, 'Nachwuchs') !== false) {
+        // CM23 Task 1119: callers pass a fixed source key (FIRST_OPTION_SOURCE_*). The old detection by
+        // text is only kept as fallback for legacy callers that still pass a translated label.
+        if ($source === self::FIRST_OPTION_SOURCE_PROFESSIONAL_TRANSFER || $source === self::FIRST_OPTION_SOURCE_PROFESSIONAL_PROMOTION) {
+            $sourceKey = $source;
+        } elseif (stripos((string) $source, 'Jugend') !== false || stripos((string) $source, 'youth') !== false || stripos((string) $source, 'Nachwuchs') !== false) {
             $sourceKey = self::FIRST_OPTION_SOURCE_PROFESSIONAL_PROMOTION;
+        } else {
+            $sourceKey = self::FIRST_OPTION_SOURCE_PROFESSIONAL_TRANSFER;
         }
+        // message key, translated when the notification is displayed (in the language of the recipient)
+        $sourceLabelKey = 'clubpartnerships_first_option_source_' . $sourceKey;
 
         $firstOptionId = self::createOrRefreshFirstOption(
             $websoccer,
@@ -575,7 +582,7 @@ class ClubPartnershipDataService {
             0,
             (string) $playerName,
             $sourceKey,
-            array('source_label' => (string) $source)
+            array('source_label' => $sourceLabelKey)
         );
 
         NotificationsDataService::createNotification(
@@ -583,7 +590,7 @@ class ClubPartnershipDataService {
             $db,
             (int) $parent['user_id'],
             'clubpartnership_notification_first_option_player',
-            array('player' => $playerName, 'team' => $partnership['partner_name'], 'source' => $source, 'expires' => self::formatDateTime($websoccer, self::getFirstOptionExpiry($websoccer))),
+            array('player' => $playerName, 'team' => $partnership['partner_name'], 'source' => $sourceLabelKey, 'expires' => self::formatDateTime($websoccer, self::getFirstOptionExpiry($websoccer))),
             'clubpartnership_first_option',
             'clubpartnerships',
             '',

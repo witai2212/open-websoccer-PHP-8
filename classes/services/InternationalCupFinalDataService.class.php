@@ -251,10 +251,13 @@ class InternationalCupFinalDataService {
             'UEFA Europa League' => array('association' => 'UEFA', 'minimum_capacity' => 60000, 'rank' => 2),
             'Conference League' => array('association' => 'UEFA', 'minimum_capacity' => 60000, 'rank' => 3),
             'UEFA Conference League' => array('association' => 'UEFA', 'minimum_capacity' => 60000, 'rank' => 3),
+
             'Copa Libertadores' => array('association' => 'CONMEBOL', 'minimum_capacity' => 50000, 'rank' => 1),
             'Copa Sudamericana' => array('association' => 'CONMEBOL', 'minimum_capacity' => 50000, 'rank' => 2),
+
             'AFC Champions League' => array('association' => 'AFC', 'minimum_capacity' => 50000, 'rank' => 1),
             'CAF Champions League' => array('association' => 'CAF', 'minimum_capacity' => 50000, 'rank' => 1),
+
             'FIFA Club World Cup' => array('association' => '', 'minimum_capacity' => 60000, 'rank' => 1),
             'FIFA Klub-WM' => array('association' => '', 'minimum_capacity' => 60000, 'rank' => 1),
             'Club World Cup' => array('association' => '', 'minimum_capacity' => 60000, 'rank' => 1)

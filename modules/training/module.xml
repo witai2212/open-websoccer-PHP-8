@@ -115,9 +115,9 @@
             id="training"
             template="training"
             model="TrainingModel"
-            parentItem="office"
+            parentItem="myteam"
             navitem="true"
-            navweight="4"
+            navweight="2"
             role="user">
             <page
                 id="trainer-details"
@@ -133,9 +133,9 @@
             id="individual-training"
             template="individual-training"
             model="IndividualTrainingModel"
-            parentItem="office"
+            parentItem="myteam"
             navitem="true"
-            navweight="5"
+            navweight="3"
             role="user" />
 
     </pages> 

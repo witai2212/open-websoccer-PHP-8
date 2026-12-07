@@ -7,6 +7,12 @@
 
 {% if frontMessages is defined and frontMessages|length == 1 and frontMessages[0].type == "success" %}
 <a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>
+{% elseif accepted_precontract.id is defined %}
+<div class="alert alert-warning">{{ i18n.getMessage("precontract_locked") }}</div>
+<a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>
+{% elseif open_precontract_offers is defined and open_precontract_offers > 0 %}
+<div class="alert alert-error">{{ i18n.getMessage("precontract_extension_blocked_open_offers") }}</div>
+<a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>
 {% else %}
 <h3>{{ i18n.getMessage("extend-contract_offer_title") }}</h3>
 

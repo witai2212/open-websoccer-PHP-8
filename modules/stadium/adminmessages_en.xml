@@ -60,4 +60,9 @@
 	
 	<message id="settings_label_stadium_vipquality_effect">VIP-box condition effect</message>
 	<message id="settings_label_stadium_vipquality_effect_help">Percentage points fewer spectators attending home matches per missing level.</message>
+    <message id="settings_label_stadium_naming_offer_count">Number of naming rights offers</message>
+    <message id="settings_label_stadium_naming_min_payout">Minimum naming rights payout</message>
+    <message id="settings_label_stadium_naming_base_factor_percent">Naming rights: base factor (%)</message>
+    <message id="settings_label_stadium_naming_capacity_bonus_per_seat">Naming rights: bonus per seat</message>
+    <message id="settings_label_stadium_naming_fan_mood_max_bonus_percent">Naming rights: max. fan mood bonus (%)</message>
 </messages>

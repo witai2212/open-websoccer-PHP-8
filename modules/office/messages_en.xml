@@ -170,4 +170,13 @@
     <message id="manager_notes_saving">Saving ...</message>
     <message id="manager_notes_saved">Saved.</message>
     <message id="manager_notes_save_error">Saving failed.</message>
+    <message id="dailybriefing_tile_team">Team</message>
+    <message id="dailybriefing_tile_team_nextmatch">Next match: %s</message>
+    <message id="dailybriefing_tile_team_nomatch">No match scheduled</message>
+    <message id="dailybriefing_tile_team_absent">%d injured, %d suspended</message>
+    <message id="dailybriefing_tile_transfers">Transfers</message>
+    <message id="dailybriefing_tile_transfers_value">%d open offers</message>
+    <message id="dailybriefing_tile_transfers_detail">%d open loan requests</message>
+    <message id="dailybriefing_tile_finance">Finances</message>
+    <message id="dailybriefing_tile_finance_detail">Current balance</message>
 </messages>

@@ -3,4 +3,5 @@
 <messages>
   <message id="settings_label_news_max_entries">Maximale Anzahl News</message>
   <message id="settings_label_news_max_entries_help">Ältere News werden automatisch und dauerhaft gelöscht.</message>
+    <message id="settings_tab_website">Website</message>
 </messages>

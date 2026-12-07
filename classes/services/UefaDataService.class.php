@@ -22,6 +22,8 @@ If not, see <http://www.gnu.org/licenses/>.
 
 /**
  * Data service for UEFA cup handling.
+ *
+ * CM23 Task 1106 | 11.10.2026 | Revision 1 (exact 64 teams per UEFA cup, no "ERROR" group)
  */
 class UefaDataService {
     
@@ -30,6 +32,234 @@ class UefaDataService {
     
     const MAX_TEAMS_PER_EUROPEAN_CUP = 64;
     const MAX_TEAMS_PER_COUNTRY_PER_CUP = 4;
+
+    /*
+     * CM23 Task 1106: group layout used by putTempTeamsInGroups() and the CL rule parameters.
+     */
+    const GROUPS_PER_EUROPEAN_CUP = 4;
+    const TEAMS_PER_EUROPEAN_CUP_GROUP = 16;
+    const CL_TOP_COUNTRIES = 5;
+    const CL_TOP_COUNTRIES_BONUS = 2;
+    const CL_LAST_COUNTRIES_WITHOUT_PLACE = 10;
+    const MAX_CL_TEAMS_PER_COUNTRY = 6;
+
+    /**
+     * CM23 Task 1106: number of teams one UEFA cup group stage holds (4 groups x 16 = 64).
+     */
+    public static function getEuropeanCupCapacity() {
+        return self::GROUPS_PER_EUROPEAN_CUP * self::TEAMS_PER_EUROPEAN_CUP_GROUP;
+    }
+
+    /**
+     * CM23 Task 1106: throws if a UEFA cup does not have exactly as many teams as its groups hold.
+     */
+    public static function assertEuropeanCupTeamCount($cupName, $teamCount) {
+        $capacity = self::getEuropeanCupCapacity();
+        if ((int) $teamCount !== $capacity) {
+            throw new Exception(
+                $cupName . ': ' . (int) $teamCount . ' qualifizierte Teams, die Gruppenphase braucht genau '
+                . $capacity . ' (' . self::GROUPS_PER_EUROPEAN_CUP . ' Gruppen à ' . self::TEAMS_PER_EUROPEAN_CUP_GROUP
+                . '). Bitte Qualifikation (UEFA-Plätze) prüfen, Pokal wurde nicht erzeugt.'
+            );
+        }
+    }
+
+    /**
+     * CM23 Task 1106: allocates Champions League and Euro League places so that each cup gets
+     * exactly getEuropeanCupCapacity() teams.
+     *
+     * Rules (same as before, but only over countries that actually have eligible teams):
+     * - CL: round robin (max. 4 per country), the last 10 countries get no CL place,
+     *   the top 5 countries get +2. Afterwards capped by the available teams and corrected to
+     *   exactly 64: surplus is taken from the lowest ranked countries, missing places are given
+     *   round robin from the top (max. 6 per country, the last 10 only if still needed).
+     * - EL: round robin from the top over the teams left after CL (max. 4 per country,
+     *   more only if 64 cannot be reached otherwise).
+     *
+     * @param array $availableTeams number of eligible top division teams per country, in ranking order.
+     * @return array ('cl' => places per country, 'ul' => places per country), same keys/order as input.
+     * @throws Exception if there are not enough teams for 2 x 64.
+     */
+    public static function allocateQualificationPlaces(array $availableTeams) {
+        $available = array_values(array_map('intval', $availableTeams));
+        $countryCount = count($available);
+        $capacity = self::getEuropeanCupCapacity();
+
+        $cl = array_fill(0, $countryCount, 0);
+        $ul = array_fill(0, $countryCount, 0);
+
+        $eligible = array();
+        foreach ($available as $index => $count) {
+            if ($count > 0) {
+                $eligible[] = $index;
+            }
+        }
+        $eligibleCount = count($eligible);
+
+        if (array_sum($available) < 2 * $capacity) {
+            throw new Exception('UEFA-Qualifikation: nur ' . array_sum($available) . ' spielberechtigte Erstligisten, benötigt werden '
+                . (2 * $capacity) . ' (Champions League + Euro League).');
+        }
+
+        // --- Champions League: original rule over eligible countries ---
+        $base = self::createEuropeanCupDistribution($eligibleCount, $capacity, self::MAX_TEAMS_PER_COUNTRY_PER_CUP);
+        for ($k = max(0, $eligibleCount - self::CL_LAST_COUNTRIES_WITHOUT_PLACE); $k < $eligibleCount; $k++) {
+            $base[$k] = 0;
+        }
+        for ($k = 0; $k < min(self::CL_TOP_COUNTRIES, $eligibleCount); $k++) {
+            $base[$k] += self::CL_TOP_COUNTRIES_BONUS;
+        }
+        foreach ($eligible as $k => $index) {
+            $cl[$index] = min($base[$k], $available[$index]);
+        }
+
+        // --- Champions League: correct to exactly $capacity ---
+        $sum = array_sum($cl);
+        while ($sum > $capacity) {
+            for ($k = $eligibleCount - 1; $k >= 0; $k--) {
+                $index = $eligible[$k];
+                if ($cl[$index] > 0) {
+                    $cl[$index]--;
+                    $sum--;
+                    break;
+                }
+            }
+        }
+
+        $regularCount = max(min(self::CL_TOP_COUNTRIES, $eligibleCount), $eligibleCount - self::CL_LAST_COUNTRIES_WITHOUT_PLACE);
+        foreach (array($regularCount, $eligibleCount) as $candidateCount) {
+            while ($sum < $capacity) {
+                $added = FALSE;
+                for ($k = 0; $k < $candidateCount && $sum < $capacity; $k++) {
+                    $index = $eligible[$k];
+                    if ($cl[$index] < min(self::MAX_CL_TEAMS_PER_COUNTRY, $available[$index])) {
+                        $cl[$index]++;
+                        $sum++;
+                        $added = TRUE;
+                    }
+                }
+                if (!$added) {
+                    break;
+                }
+            }
+        }
+
+        if ($sum !== $capacity) {
+            throw new Exception('UEFA-Qualifikation: Champions League kann nicht mit genau ' . $capacity . ' Teams besetzt werden (' . $sum . ').');
+        }
+
+        // --- Euro League: teams left after CL ---
+        $sum = 0;
+        foreach (array(self::MAX_TEAMS_PER_COUNTRY_PER_CUP, PHP_INT_MAX) as $maxPerCountry) {
+            while ($sum < $capacity) {
+                $added = FALSE;
+                foreach ($eligible as $index) {
+                    if ($sum >= $capacity) {
+                        break;
+                    }
+                    if ($ul[$index] < min($maxPerCountry, $available[$index] - $cl[$index])) {
+                        $ul[$index]++;
+                        $sum++;
+                        $added = TRUE;
+                    }
+                }
+                if (!$added) {
+                    break;
+                }
+            }
+        }
+
+        if ($sum !== $capacity) {
+            throw new Exception('UEFA-Qualifikation: Euro League kann nicht mit genau ' . $capacity . ' Teams besetzt werden (' . $sum . ').');
+        }
+
+        return array('cl' => $cl, 'ul' => $ul);
+    }
+
+    /**
+     * CM23 Task 1106: complete UEFA qualification (ranking, eligible teams, places, qualified teams).
+     * Only countries with continent = 'UEFA' take part. Writes nothing.
+     *
+     * @return array 'countries' => list of country rows with cl/ul/conf/available,
+     *               'champions_league' / 'euro_league' => team rows (team_id, team_name, country, league_id).
+     */
+    public static function calculateUefaQualification(WebSoccer $websoccer, DbConnection $db) {
+        $prefix = $websoccer->getConfig('db_prefix');
+
+        $result = $db->executeQuery("SELECT L.id, L.name,
+                (COALESCE(L.uefa_s1,0)+COALESCE(L.uefa_s2,0)+COALESCE(L.uefa_s3,0)+COALESCE(L.uefa_s4,0)+COALESCE(L.uefa_s5,0)) AS total
+            FROM {$prefix}_land AS L
+            WHERE L.continent = 'UEFA'
+            ORDER BY total DESC, L.name ASC");
+        $countries = array();
+        while ($row = $result->fetch_array()) {
+            $countries[] = array('id' => (int) $row['id'], 'name' => (string) $row['name'], 'total' => (float) $row['total']);
+        }
+        $result->free();
+
+        $teamsByCountry = array();
+        $available = array();
+        foreach ($countries as $index => $country) {
+            $teamsByCountry[$index] = self::getEligibleTopDivisionTeams($websoccer, $db, $country['name']);
+            $available[$index] = count($teamsByCountry[$index]);
+        }
+
+        $allocation = self::allocateQualificationPlaces($available);
+        $conf = self::createEuropeanCupDistribution(count($countries), self::MAX_TEAMS_PER_EUROPEAN_CUP, self::MAX_TEAMS_PER_COUNTRY_PER_CUP);
+
+        $clTeams = array();
+        $ulTeams = array();
+        foreach ($countries as $index => $country) {
+            $cl = $allocation['cl'][$index];
+            $ul = $allocation['ul'][$index];
+            $countries[$index]['cl'] = $cl;
+            $countries[$index]['ul'] = $ul;
+            $countries[$index]['conf'] = isset($conf[$index]) ? (int) $conf[$index] : 0;
+            $countries[$index]['available'] = $available[$index];
+
+            $clTeams = array_merge($clTeams, array_slice($teamsByCountry[$index], 0, $cl));
+            $ulTeams = array_merge($ulTeams, array_slice($teamsByCountry[$index], $cl, $ul));
+        }
+
+        self::assertEuropeanCupTeamCount('Champions League', count($clTeams));
+        self::assertEuropeanCupTeamCount('UEFA Euro League', count($ulTeams));
+
+        return array(
+            'countries' => $countries,
+            'champions_league' => $clTeams,
+            'euro_league' => $ulTeams
+        );
+    }
+
+    /**
+     * CM23 Task 1106: eligible teams of a country's first division in table order
+     * (same filter and order as the season rollover snapshot used before).
+     */
+    private static function getEligibleTopDivisionTeams(WebSoccer $websoccer, DbConnection $db, $country) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $countryEscaped = $db->connection->real_escape_string((string) $country);
+        $result = $db->executeQuery("SELECT C.id AS team_id, C.name AS team_name, LG.land AS country, LG.id AS league_id
+                FROM {$prefix}_verein C
+                INNER JOIN {$prefix}_liga LG ON LG.id = C.liga_id
+                INNER JOIN {$prefix}_land L ON L.name = LG.land
+                WHERE LG.land = '{$countryEscaped}'
+                  AND LG.division = 1
+                  AND L.continent = 'UEFA'
+                  AND C.status = '1'
+                  AND C.nationalteam != '1'
+                ORDER BY C.sa_punkte DESC, (C.sa_tore-C.sa_gegentore) DESC, C.sa_siege DESC, C.sa_unentschieden DESC, C.sa_tore DESC, C.name ASC");
+        $teams = array();
+        while ($row = $result->fetch_array()) {
+            $teams[] = array(
+                'team_id' => (int) $row['team_id'],
+                'team_name' => (string) $row['team_name'],
+                'country' => (string) $row['country'],
+                'league_id' => (int) $row['league_id']
+            );
+        }
+        $result->free();
+        return $teams;
+    }
     
     
     /**
@@ -104,56 +334,43 @@ class UefaDataService {
      * @return array Summary of updated totals
      */
     public static function updateUefaQualificationPlacesByRanking(WebSoccer $websoccer, DbConnection $db) {
-        
+
+        // CM23 Task 1106: same calculation as the season rollover snapshot (UEFA countries only,
+        // exactly 64 CL + 64 EL). Countries outside UEFA get no UEFA places.
         $prefix = $websoccer->getConfig("db_prefix");
-        $ranking = self::getUefaRanking($websoccer, $db);
-        
-        $countryCount = count($ranking);
-        
-        $clDistribution = self::createChampionsLeagueDistribution($countryCount);
-        
-        $ulDistribution = self::createEuropeanCupDistribution(
-            $countryCount,
-            self::MAX_TEAMS_PER_EUROPEAN_CUP,
-            self::MAX_TEAMS_PER_COUNTRY_PER_CUP
-            );
-        
-        $confDistribution = self::createEuropeanCupDistribution(
-            $countryCount,
-            self::MAX_TEAMS_PER_EUROPEAN_CUP,
-            self::MAX_TEAMS_PER_COUNTRY_PER_CUP
-            );
-        
-        foreach ($ranking as $index => $country) {
-            
-            $countryId = (int) $country['id'];
-            
-            $total = isset($country['total'])
-            ? number_format((float) $country['total'], 3, '.', '')
-            : '0.000';
-            
+        $qualification = self::calculateUefaQualification($websoccer, $db);
+
+        $db->executeQuery("UPDATE " . $prefix . "_land SET uefa_cl = 0, uefa_ul = 0, uefa_conf = 0 WHERE continent <> 'UEFA'");
+
+        $clTotal = 0;
+        $ulTotal = 0;
+        $confTotal = 0;
+        foreach ($qualification['countries'] as $country) {
             $db->queryUpdate(
                 array(
-                    'uefa_coeff' => $total,
-                    'uefa_cl'    => (int) $clDistribution[$index],
-                    'uefa_ul'    => (int) $ulDistribution[$index],
-                    'uefa_conf'  => (int) $confDistribution[$index]
+                    'uefa_coeff' => number_format((float) $country['total'], 3, '.', ''),
+                    'uefa_cl'    => (int) $country['cl'],
+                    'uefa_ul'    => (int) $country['ul'],
+                    'uefa_conf'  => (int) $country['conf']
                 ),
                 $prefix . "_land",
                 "id = %d",
-                $countryId
+                (int) $country['id']
                 );
+            $clTotal += (int) $country['cl'];
+            $ulTotal += (int) $country['ul'];
+            $confTotal += (int) $country['conf'];
         }
-        
+
         return array(
-            'countries_updated' => $countryCount,
-            'cl_total'          => array_sum($clDistribution),
-            'ul_total'          => array_sum($ulDistribution),
-            'conf_total'        => array_sum($confDistribution)
+            'countries_updated' => count($qualification['countries']),
+            'cl_total'          => $clTotal,
+            'ul_total'          => $ulTotal,
+            'conf_total'        => $confTotal
         );
     }
-    
-    
+
+
     /**
      * Creates a round-robin distribution pattern.
      *
@@ -259,88 +476,35 @@ class UefaDataService {
      * @return array Teams inserted into _uefa_temp.
      */
     public static function getUefaPlacesByLand(WebSoccer $websoccer, DbConnection $db) {
-        
-        $teams = array();
+
+        // CM23 Task 1106: qualified teams come from the shared calculation (exactly 64 + 64).
+        // Calculated before the temp table is cleared, so an error leaves the old data untouched.
         $prefix = $websoccer->getConfig('db_prefix');
-        
-        // Always clear temporary UEFA team table before regenerating
+        $qualification = self::calculateUefaQualification($websoccer, $db);
+
         $db->executeQuery("DELETE FROM " . $prefix . "_uefa_temp");
-        
-        /*
-         * Use the same central UEFA ranking source.
-         * It already contains uefa_cl, uefa_ul, uefa_conf.
-         */
-        $uefaPlaces = self::getUefaRanking($websoccer, $db);
-        
-        foreach ($uefaPlaces as $place) {
-            
-            $land = $place['name'];
-            
-            $clPlaces = isset($place['uefa_cl']) ? (int) $place['uefa_cl'] : 0;
-            $ulPlaces = isset($place['uefa_ul']) ? (int) $place['uefa_ul'] : 0;
-            
-            
-            // ---------------------------------------------------------
-            // Champions League teams
-            // ---------------------------------------------------------
-            if ($clPlaces > 0) {
-                
-                $clTeams = self::getTopDivisionTeamsByCountry(
-                    $websoccer,
-                    $db,
-                    $land,
-                    0,
-                    $clPlaces
+
+        $teams = array();
+        foreach (array(self::UEFA_CL_CUP_ID => 'champions_league', self::UEFA_UL_CUP_ID => 'euro_league') as $cupId => $key) {
+            foreach ($qualification[$key] as $team) {
+                $team['club_id'] = $team['team_id'];
+                $team['club_name'] = $team['team_name'];
+                $teams[] = $team;
+
+                $db->queryInsert(
+                    array(
+                        'verein_id' => (int) $team['team_id'],
+                        'cup_id'    => $cupId
+                    ),
+                    $prefix . "_uefa_temp"
                     );
-                
-                foreach ($clTeams as $teamCl) {
-                    
-                    $teams[] = $teamCl;
-                    
-                    $db->queryInsert(
-                        array(
-                            'verein_id' => (int) $teamCl['club_id'],
-                            'cup_id'    => self::UEFA_CL_CUP_ID
-                        ),
-                        $prefix . "_uefa_temp"
-                        );
-                }
-            }
-            
-            
-            // ---------------------------------------------------------
-            // UEFA Euro League teams
-            // Starts directly after CL places
-            // ---------------------------------------------------------
-            if ($ulPlaces > 0) {
-                
-                $ulTeams = self::getTopDivisionTeamsByCountry(
-                    $websoccer,
-                    $db,
-                    $land,
-                    $clPlaces,
-                    $ulPlaces
-                    );
-                
-                foreach ($ulTeams as $teamUl) {
-                    
-                    $teams[] = $teamUl;
-                    
-                    $db->queryInsert(
-                        array(
-                            'verein_id' => (int) $teamUl['club_id'],
-                            'cup_id'    => self::UEFA_UL_CUP_ID
-                        ),
-                        $prefix . "_uefa_temp"
-                        );
-                }
             }
         }
-        
+
         return $teams;
     }
-    
-    
+
+
     /**
      * Returns top division teams of one country in current league table order.
      *
@@ -463,6 +627,14 @@ class UefaDataService {
             
             $roundId = (int) $roundId;
             $prefix = $websoccer->getConfig('db_prefix');
+
+            // CM23 Task 1106: never park teams in an "ERROR" group - refuse before anything is deleted.
+            if (count($teams) > self::getEuropeanCupCapacity()) {
+                throw new Exception(
+                    count($teams) . ' Teams für ' . self::getEuropeanCupCapacity() . ' Gruppenplätze (Runde ' . $roundId
+                    . '). Gruppen wurden nicht verändert, bitte UEFA-Qualifikation prüfen.'
+                );
+            }
             
             // Delete existing group entries for this round
             $db->executeQuery("
@@ -481,11 +653,8 @@ class UefaDataService {
                 } elseif ($i <= 47) {
                     $group = "C";
                     
-                } elseif ($i <= 63) {
-                    $group = "D";
-                    
                 } else {
-                    $group = "ERROR";
+                    $group = "D";
                 }
                 
                 $teamId = (int) $teams[$i];

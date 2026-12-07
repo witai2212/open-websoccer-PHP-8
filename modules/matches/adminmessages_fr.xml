@@ -69,4 +69,8 @@
     <message id="match_manage_complete_computetickets">Calculer les ventes de billets.</message>
     <message id="match_manage_complete_button">Terminer le match</message>
     <message id="match_manage_complete_success">Le match a été terminé avec succès.</message>
+    <message id="match_manage_complete_cupwinner">Qualifié en cas d'égalité</message>
+    <message id="match_manage_complete_cupwinner_help">Nécessaire uniquement si le match à élimination directe (ou l'aller-retour cumulé) se termine sur une égalité. Sinon, la sélection est ignorée.</message>
+    <message id="match_manage_complete_cupwinner_none">– choisir en cas d'égalité –</message>
+    <message id="match_manage_complete_cupwinner_required">Le match à élimination directe n'est pas décidé. Choisis qui se qualifie. Le match n'a pas été clôturé.</message>
 </messages>

@@ -99,7 +99,7 @@ class SellPlayerController implements IActionController {
 				(int) $clubId,
 				(int) $player["player_id"],
 				$playerName,
-				$this->_i18n->getMessage("transfermarket_navlabel")
+				ClubPartnershipDataService::FIRST_OPTION_SOURCE_PROFESSIONAL_TRANSFER
 			);
 		}
 		

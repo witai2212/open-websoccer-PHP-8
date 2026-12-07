@@ -1,4 +1,25 @@
+{# CM23 Task 1025 | 2026-09-08 | Revision 1 #}
 {% import "macros/messagebox.twig" as messagebox %}
+
+<style type="text/css">
+	.club-hof-trophy-showcase { margin: 18px 0 28px; }
+	.club-hof-trophy-header { background: #8a6815; background: linear-gradient(135deg, #6f5010 0%, #b58a22 55%, #d5b75b 100%); border: 1px solid #76570f; border-radius: 5px; box-shadow: 0 2px 5px rgba(0, 0, 0, .18); color: #fff; padding: 18px 20px; text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+	.club-hof-trophy-header i { font-size: 34px; margin-right: 12px; vertical-align: middle; }
+	.club-hof-trophy-total { display: inline-block; font-size: 30px; font-weight: bold; line-height: 34px; vertical-align: middle; }
+	.club-hof-trophy-label { display: block; font-size: 13px; font-weight: normal; line-height: 18px; opacity: .9; }
+	.club-hof-trophy-grid { display: flex; flex-wrap: wrap; margin: 12px -6px 0; }
+	.club-hof-trophy-card-wrap { box-sizing: border-box; padding: 6px; width: 50%; }
+	.club-hof-trophy-card { background: #fffdf7; border: 1px solid #dfcf9d; border-radius: 5px; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); box-sizing: border-box; height: 100%; min-height: 118px; padding: 14px 16px 12px 58px; position: relative; }
+	.club-hof-trophy-card-icon { color: #b38a22; font-size: 28px; left: 17px; position: absolute; top: 17px; }
+	.club-hof-trophy-card h5 { color: #604b16; font-size: 15px; line-height: 20px; margin: 0 0 7px; }
+	.club-hof-trophy-count { background: #8a6815; color: #fff; display: inline-block; font-size: 11px; font-weight: bold; margin-left: 5px; padding: 1px 6px; vertical-align: 1px; }
+	.club-hof-trophy-seasons { line-height: 25px; }
+	.club-hof-trophy-season { background: #f3ead1; border: 1px solid #dfcf9d; border-radius: 10px; color: #604b16; display: inline-block; font-size: 11px; line-height: 16px; margin: 0 3px 3px 0; padding: 1px 7px; }
+	.club-hof-trophy-season-latest { background: #d5b75b; border-color: #b58a22; color: #3f300c; font-weight: bold; }
+	@media (max-width: 767px) {
+		.club-hof-trophy-card-wrap { width: 100%; }
+	}
+</style>
 
 {% set has_data = titles|length > 0 or summary.matches > 0 or best_players|length > 0 or top_scorers|length > 0 or top_assists|length > 0 or most_appearances|length > 0 or highest_win or worst_defeat or record_incoming_transfer or record_outgoing_transfer or league_positions|length > 0 %}
 
@@ -52,24 +73,39 @@
 		</div>
 	</div>
 
-	<h4>{{ i18n.getMessage("club_hof_titles") }}</h4>
+	<h4><i class="icon-trophy"></i> {{ i18n.getMessage("club_hof_trophy_cabinet") }}</h4>
 	{% if titles|length > 0 %}
-		<table class="table table-striped table-condensed">
-			<thead>
-				<tr>
-					<th>{{ i18n.getMessage("club_hof_competition") }}</th>
-					<th>{{ i18n.getMessage("entity_season") }}</th>
-				</tr>
-			</thead>
-			<tbody>
-			{% for title in titles %}
-				<tr>
-					<td>{{ title.competition }}</td>
-					<td>{% if title.saison_name|length > 0 %}{{ title.saison_name }}{% else %}-{% endif %}</td>
-				</tr>
+		<div class="club-hof-trophy-showcase">
+			<div class="club-hof-trophy-header">
+				<i class="icon-trophy"></i>
+				<span class="club-hof-trophy-total">
+					{{ titles_count }}
+					<span class="club-hof-trophy-label">{% if titles_count == 1 %}{{ i18n.getMessage("club_hof_title_singular") }}{% else %}{{ i18n.getMessage("club_hof_titles") }}{% endif %}</span>
+				</span>
+			</div>
+			<div class="club-hof-trophy-grid">
+			{% for title_group in title_groups %}
+				<div class="club-hof-trophy-card-wrap">
+					<div class="club-hof-trophy-card">
+						<i class="icon-trophy club-hof-trophy-card-icon"></i>
+						<h5>
+							{{ title_group.competition }}
+							<span class="club-hof-trophy-count">{{ title_group.count }}×</span>
+						</h5>
+						<div class="club-hof-trophy-seasons">
+						{% if title_group.seasons|length > 0 %}
+							{% for season in title_group.seasons %}
+								<span class="club-hof-trophy-season{% if title_group.contains_latest_title and loop.first %} club-hof-trophy-season-latest{% endif %}"{% if title_group.contains_latest_title and loop.first %} title="{{ i18n.getMessage("club_hof_latest_title") }}"{% endif %}>{{ season }}</span>
+							{% endfor %}
+						{% else %}
+							<span class="muted">{{ i18n.getMessage("club_hof_season_unknown") }}</span>
+						{% endif %}
+						</div>
+					</div>
+				</div>
 			{% endfor %}
-			</tbody>
-		</table>
+			</div>
+		</div>
 	{% else %}
 		<p class="muted">{{ i18n.getMessage("club_hof_no_titles") }}</p>
 	{% endif %}

@@ -23,4 +23,36 @@
 	
 	<message id="uefatempgenerator_navlabel">Generar tabla temporal de la UEFA</message>
     
+    <message id="cups_eliminated">eliminado</message>
+    <message id="cups_current_phase">Vista actual</message>
+    <message id="cups_fixtures">Calendario</message>
+    <message id="cups_grouptable_draws">Empates</message>
+    <message id="cups_grouptable_goaldiff">Dif.</message>
+    <message id="cups_grouptable_goals">Goles</message>
+    <message id="cups_grouptable_goalsreceived">Goles en contra</message>
+    <message id="cups_grouptable_losses">Derrotas</message>
+    <message id="cups_grouptable_matches">PJ</message>
+    <message id="cups_grouptable_points">Puntos</message>
+    <message id="cups_grouptable_team">Club</message>
+    <message id="cups_grouptable_wins">Victorias</message>
+    <message id="cups_intro">Todas las rondas, resultados y próximos partidos de la copa nacional de un vistazo.</message>
+    <message id="cups_latest_results">Últimos resultados</message>
+    <message id="cups_matches_played">Partidos jugados</message>
+    <message id="cups_my_club">Mi club</message>
+    <message id="cups_my_group">Grupo</message>
+    <message id="cups_my_last_match">Último partido</message>
+    <message id="cups_my_next_match">Próximo partido</message>
+    <message id="cups_next_matches">Próximos partidos</message>
+    <message id="cups_no_cup_found">No se ha encontrado la copa nacional seleccionada.</message>
+    <message id="cups_no_group_table">Todavía no hay clasificación para este grupo.</message>
+    <message id="cups_not_participating">no participa</message>
+    <message id="cups_participants">Participantes</message>
+    <message id="cups_prize_winner">Premio del campeón</message>
+    <message id="cups_rounds">Rondas</message>
+    <message id="cups_rounds_subtitle">incl. fase de grupos</message>
+    <message id="cups_standings">Clasificación</message>
+    <message id="cups_still_in_competition">sigue en competición</message>
+    <message id="cups_teams">Clubes</message>
+    <message id="cups_winner">Campeón vigente</message>
+    <message id="cups_winner_open">aún por decidir</message>
 </messages>

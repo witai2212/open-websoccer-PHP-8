@@ -58,4 +58,5 @@
 	<message id="championsleague_grouptable_goals">Goals</message>
 	<message id="championsleague_grouptable_goalsreceived">Goals conceded</message>
 	<message id="championsleague_grouptable_goaldiff">GD</message>
+    <message id="championsleague_eliminated">eliminated</message>
 </messages>

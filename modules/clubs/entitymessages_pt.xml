@@ -72,4 +72,6 @@
 	
 	<message id="entity_club_finanz_bilanz_summe">Total do balanço</message>
 	
+    <message id="entity_club_formation">Formação padrão</message>
+    <message id="entity_club_formation_help">Formato interno da formação: defesa-MDC-meio-campo-MO-ataque-extremos, p. ex. 4-0-4-0-2-0 para 4-4-2.</message>
 </messages>

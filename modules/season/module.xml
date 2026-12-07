@@ -65,17 +65,8 @@
             </entity>
         </adminpage>
         
-        <adminpage
-            id="complete-season"
-            filename="season-complete"
-            navcategory="season"
-            permissionrole="r_spiele" />
-        
-        <adminpage
-            id="new-season"
-            filename="season-new"
-            navcategory="season"
-            permissionrole="r_spiele" />
+        <!-- complete-season (season-complete) und new-season (season-new) entfernt:
+             Saisonwechsel nur noch über den Assistenten (season-rollover). Siehe sanity_correction Punkt 9. -->
     </admin>
     
     <blocks>

@@ -29,10 +29,10 @@
         <page
             id="absence"
             model="AbsenceModel"
-            navitem="true"
+            navitem="false"
             navweight="10"
             template="absence"
-            parentItem="office"
+            parentItem="profile"
             role="user">
         </page>
     </pages>

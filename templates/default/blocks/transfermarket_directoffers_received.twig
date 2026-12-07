@@ -1,0 +1,48 @@
+{# Direct offers received (cm23_transfer_offer), incl. CPU partner club offers. Partner fix 2026-11-25. #}
+{% set directoffers_received = directoffers_received|default([]) %}
+<h4>Direkte Angebote (inkl. Partnervereine)</h4>
+{% if directoffers_received|length == 0 %}
+    <div class="alert alert-info">Keine direkten Angebote für deine Spieler.</div>
+{% else %}
+<table class="table table-striped table-hover" id="directoffers-received-table">
+    <thead><tr>
+        <th>#</th>
+        <th>{{ i18n.getMessage("entity_transfer_offer_submitted_date") }}</th>
+        <th>{{ i18n.getMessage("offertable_head_player") }}</th>
+        <th>{{ i18n.getMessage("offertable_head_position") }}</th>
+        <th>{{ i18n.getMessage("offertable_head_transfer_fee") }}</th>
+        <th>{{ i18n.getMessage("offertable_head_market_value") }}</th>
+        <th>{{ i18n.getMessage("offertable_bidder") }}</th>
+        <th></th>
+    </tr></thead>
+    <tbody>
+    {% for offer in directoffers_received %}
+        <tr>
+            <td><strong>{{ loop.index }}</strong></td>
+            <td>{{ env.getFormattedDatetime(offer.offer_submitted_date) }}</td>
+            <td><a href="{{ env.getInternalUrl("player", "id=" ~ offer.player_id) }}">{% if offer.player_pseudonym|length > 0 %}{{ offer.player_pseudonym }}{% else %}{{ offer.player_firstname }} {{ offer.player_lastname }}{% endif %}</a></td>
+            <td>{% if offer.player_position_main|length > 0 %}{{ i18n.getMessage("player_mainposition_" ~ offer.player_position_main) }}{% endif %}</td>
+            <td>
+                <strong>{{ offer.offer_amount|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</strong>
+                {% if offer.explayer1_id > 0 %}<br><small>+ <a href="{{ env.getInternalUrl("player", "id=" ~ offer.explayer1_id) }}">{{ offer.explayer1_firstname }} {{ offer.explayer1_lastname }}</a></small>{% endif %}
+                {% if offer.explayer2_id > 0 %}<br><small>+ <a href="{{ env.getInternalUrl("player", "id=" ~ offer.explayer2_id) }}">{{ offer.explayer2_firstname }} {{ offer.explayer2_lastname }}</a></small>{% endif %}
+            </td>
+            <td>{{ offer.player_marketvalue|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td>
+            <td>
+                <a href="{{ env.getInternalUrl("team", "id=" ~ offer.sender_club_id) }}">{{ offer.sender_club_name }}</a>
+                {% if offer.sender_user_id > 0 %}<br><small>({{ offer.sender_user_name }})</small>{% else %} <span class="label">CPU</span>{% endif %}
+                {% if offer.offer_message|length > 0 %}<br><small class="muted">{{ offer.offer_message }}</small>{% endif %}
+            </td>
+            <td style="white-space:nowrap">
+                {% if offer.offer_admin_approval_pending %}
+                    <span class="label label-info">{{ i18n.getMessage("transferoffers_offer_status_adminapprovalpending") }}</span>
+                {% else %}
+                    <a class="btn btn-mini btn-success" href="{{ env.getInternalUrl("transferoffers", "action=directtransfer-accept&id=" ~ offer.offer_id) }}"><i class="icon-thumbs-up"></i> {{ i18n.getMessage("offer_accept") }}</a>
+                    <a class="btn btn-mini" href="{{ env.getInternalUrl("transferoffers") }}"><i class="icon-thumbs-down"></i> {{ i18n.getMessage("offer_reject") }}…</a>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}

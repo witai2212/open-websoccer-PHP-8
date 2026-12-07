@@ -90,7 +90,7 @@
 	{% if message.context.target_page is defined and message.context.target_page|length > 0 %}
 		{% set isTransferOffersTarget = message.context.target_page == 'myoffers' or (message.context.target_page == 'transfermarket' and message.context.target_anchor is defined and message.context.target_anchor == 'offers') %}
 		{% if isTransferOffersTarget %}
-			{% set messageTargetUrl = env.getInternalUrl('transfermarket') ~ '#offers' %}
+			{% set messageTargetUrl = env.getInternalUrl('transfermarket', 'tab=offers') ~ '#offers' %}
 		{% else %}
 			{% set messageTargetUrl = env.getInternalUrl(message.context.target_page, message.context.target_query|default('')) %}
 		{% endif %}

@@ -102,4 +102,9 @@
     <message id="playertable_head_name">Name</message>
     <message id="playertable_head_position">Position</message>
 
+    <message id="settings_label_squadplanner_enabled">Kaderplaner aktivieren</message>
+    <message id="settings_label_squadplanner_contract_risk_matches">Vertragsrisiko ab Restspielen</message>
+    <message id="settings_label_squadplanner_auto_sell_limit">Limit automatische Verkäufe</message>
+    <message id="settings_label_squadplanner_auto_loan_limit">Limit automatische Leihen</message>
+    <message id="settings_label_squadplanner_auto_youth_limit">Limit automatische Jugendbeförderungen</message>
 </messages>

@@ -34,6 +34,7 @@ class DbConnection {
 	
 	private static $_instance;
 	private $_queryCache;
+	private $_transactionActive = false;
 	
 	/**
 	 * @return the only instance during current request.
@@ -178,12 +179,26 @@ class DbConnection {
 	 * @param array $columns List of columns with values to store in new item. Array with key=DB column name, value=new value to store.
 	 * @param string $fromTable Name of table to select, including prefix.
 	 */
-	public function queryInsert($columns, $fromTable) {
+	public function queryInsert($columns, $fromTable, $ignoreDuplicateKey = FALSE) {
 		$queryStr = 'INSERT ' . $fromTable . ' SET ';
 		
 		$queryStr = $queryStr . $this->buildColumnsValueList($columns);
 		
-		$this->executeQuery($queryStr);
+		if (!$ignoreDuplicateKey) {
+			$this->executeQuery($queryStr);
+			return TRUE;
+		}
+		
+		// Only a duplicate key (MySQL error 1062) is tolerated; every other error is rethrown.
+		try {
+			$this->executeQuery($queryStr);
+		} catch (Exception $e) {
+			if ((int) $this->connection->errno === 1062 || (int) $e->getCode() === 1062) {
+				return FALSE;
+			}
+			throw $e;
+		}
+		return TRUE;
 	}
 	
 	/**
@@ -280,7 +295,58 @@ class DbConnection {
 	 * @throws Exception if error occured.
 	 * @return mixed result of mysqli query
 	 */
+	/**
+	 * Starts a transaction. Nested calls are not supported and throw an exception.
+	 */
+	public function beginTransaction() {
+		if ($this->_transactionActive) {
+			throw new Exception('Database transaction already active.');
+		}
+		$this->connection->begin_transaction();
+		$this->_transactionActive = true;
+	}
+
+	public function commit() {
+		if (!$this->_transactionActive) {
+			return;
+		}
+		$this->_transactionActive = false;
+		$this->connection->commit();
+	}
+
+	public function rollback() {
+		if (!$this->_transactionActive) {
+			return;
+		}
+		$this->_transactionActive = false;
+		$this->connection->rollback();
+		$this->_queryCache = array();
+	}
+
+	public function inTransaction() {
+		return $this->_transactionActive;
+	}
+
 	public function executeQuery($queryStr) {
+		// DDL statements cause an implicit COMMIT in MySQL and would silently end a running
+		// transaction. Many services call "CREATE TABLE IF NOT EXISTS" on every request; inside
+		// a transaction such statements are skipped when the table already exists.
+		if ($this->_transactionActive && preg_match('/^\s*(CREATE|ALTER|DROP|TRUNCATE|RENAME)\b/i', $queryStr)
+				&& !preg_match('/^\s*CREATE\s+TEMPORARY\b/i', $queryStr)) {
+			if (preg_match('/^\s*CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+`?([A-Za-z0-9_]+)`?/i', $queryStr, $tableMatch)) {
+				$tableResult = $this->connection->query("SHOW TABLES LIKE '" . $this->connection->real_escape_string($tableMatch[1]) . "'");
+				$tableExists = ($tableResult && $tableResult->num_rows > 0);
+				if ($tableResult) {
+					$tableResult->free();
+				}
+				if ($tableExists) {
+					return TRUE;
+				}
+			}
+			// The statement will commit the running transaction implicitly - make that visible.
+			error_log('[DbConnection] DDL inside transaction causes implicit commit: ' . substr(preg_replace('/\s+/', ' ', $queryStr), 0, 200));
+		}
+
 		$queryResult = $this->connection->query($queryStr);
 		
 		if (!$queryResult) {

@@ -457,18 +457,34 @@ class ScheduleGenerator {
 	        
 	        if (class_exists('SeasonRolloverScheduleService')
 	            && SeasonRolloverScheduleService::teamsHaveMatchOnDay($website, $db, array($homeTeamId, $guestTeamId), $matchTimestamp)) {
-	            $matchTimestamp = SeasonRolloverScheduleService::findAvailableTimestampForTeams(
-	                $website,
-	                $db,
-	                array($homeTeamId, $guestTeamId),
-	                $baseTimestamp,
-	                SeasonRolloverScheduleService::getCupWeekdays(),
-	                array(array(
-	                    SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
-	                    SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
-	                )),
-	                42
-	            );
+	            $kickoffSlots = array(array(
+	                SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
+	                SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
+	            ));
+	            try {
+	                $matchTimestamp = SeasonRolloverScheduleService::findAvailableTimestampForTeams(
+	                    $website,
+	                    $db,
+	                    array($homeTeamId, $guestTeamId),
+	                    $baseTimestamp,
+	                    SeasonRolloverScheduleService::getCupWeekdays(),
+	                    $kickoffSlots,
+	                    42
+	                );
+	            } catch (Exception $e) {
+	                // CM23 Task 1119: e.g. team A plays international group matches every Tue/Wed,
+	                // team B every Thu -> no common Tue-Thu date. Fall back to any weekday in the same
+	                // 42-day window (still before the next cup round) instead of aborting the cup.
+	                $matchTimestamp = SeasonRolloverScheduleService::findAvailableTimestampForTeams(
+	                    $website,
+	                    $db,
+	                    array($homeTeamId, $guestTeamId),
+	                    $baseTimestamp,
+	                    array(1, 2, 3, 4, 5, 6, 7),
+	                    $kickoffSlots,
+	                    42
+	                );
+	            }
 	        }
 	        
 	        $stadium = StadiumsDataService::getStadiumByTeamId($website, $db, $homeTeamId);

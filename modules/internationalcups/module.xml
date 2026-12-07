@@ -11,7 +11,7 @@
             id="internationalcups"
             template="international-cups-overview"
             navitem="true"
-            navweight="6"
+            navweight="10"
             model="InternationalCupsOverviewModel"
             role="user">
         </page>

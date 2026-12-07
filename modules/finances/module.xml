@@ -49,7 +49,7 @@
             template="finances"
             model="FinancesModel"
             navitem="true"
-            navweight="2"
+            navweight="6"
             role="user">
 			<page
 	            id="stockmarket"

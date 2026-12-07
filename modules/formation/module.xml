@@ -21,7 +21,7 @@
             navitem="true"
             navweight="0"
             role="user"
-            parentItem="office">
+            parentItem="myteam">
             
             <script file="jquery-ui-1.10.2.custom.min.js" debugonly="true"/>
             <script file="formationws4.js?v=8" debugonly="true"/>

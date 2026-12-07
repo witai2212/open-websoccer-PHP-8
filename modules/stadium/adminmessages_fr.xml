@@ -60,4 +60,9 @@
 	
 	<message id="settings_label_stadium_vipquality_effect">Effet de l'état des loges VIP</message>
 	<message id="settings_label_stadium_vipquality_effect_help">Nombre de points de pourcentage de spectateurs en moins par niveau manquant lors des matches à domicile.</message>
+    <message id="settings_label_stadium_naming_offer_count">Nombre d'offres de naming</message>
+    <message id="settings_label_stadium_naming_min_payout">Paiement minimal du naming</message>
+    <message id="settings_label_stadium_naming_base_factor_percent">Naming : facteur de base (%)</message>
+    <message id="settings_label_stadium_naming_capacity_bonus_per_seat">Naming : bonus par place</message>
+    <message id="settings_label_stadium_naming_fan_mood_max_bonus_percent">Naming : bonus max. lié à l'humeur des supporters (%)</message>
 </messages>

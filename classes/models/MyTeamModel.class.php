@@ -58,6 +58,8 @@ class MyTeamModel implements IModel {
 		
         foreach ($players as &$player) {
             $player["accepted_precontract"] = PlayerPrecontractDataService::getAcceptedByPlayer($this->_websoccer, $this->_db, $player["id"]);
+            // Task 1117: offene Vorvertragsangebote anderer Vereine sperren die Verlaengerung.
+            $player["open_precontract_offers"] = PlayerPrecontractDataService::getOpenExternalOfferCount($this->_websoccer, $this->_db, $player["id"], $teamId);
         }
         unset($player);
         $incomingPlayers = ($teamId > 0) ? PlayerPrecontractDataService::getIncoming($this->_websoccer, $this->_db, $teamId) : array();

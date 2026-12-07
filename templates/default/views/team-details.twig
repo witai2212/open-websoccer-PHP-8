@@ -212,6 +212,14 @@
           </p>
           <p>{{ tactical_dna.current.description }}</p>
           <p class="muted">{{ i18n.getMessage(tactical_dna.current.hint_key) }}</p>
+          {% if tactical_dna.base_formation is defined and tactical_dna.base_formation.show %}
+            <h5>{{ i18n.getMessage("tacticaldna_base_formation") }}</h5>
+            <p>
+              <strong>{% if tactical_dna.base_formation.is_default %}{{ i18n.getMessage("tacticaldna_base_formation_default") }} ({{ tactical_dna.base_formation.label }}){% else %}{{ tactical_dna.base_formation.label }}{% endif %}</strong><br>
+              <span class="muted">{{ tactical_dna.base_formation.parts }}</span>
+            </p>
+            <p class="muted"><small>{{ i18n.getMessage("tacticaldna_base_formation_help") }}</small></p>
+          {% endif %}
           {% if tactical_dna.current.change_effect != 0 %}
             <p><span class="label{% if tactical_dna.current.change_effect > 0 %} label-success{% else %} label-warning{% endif %}">{{ i18n.getMessage("tacticaldna_transition_effect") }}: {{ tactical_dna.current.change_effect_signed }}</span></p>
           {% endif %}

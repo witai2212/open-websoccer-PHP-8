@@ -11,4 +11,5 @@
 	<message id="button_approve">Dar el alta</message> 
 	
 	<message id="transferoffer_approval_success">El traspaso se ha completado correctamente.</message> 
+    <message id="transferoffers_offer_cancellation_notfound">La oferta se ha eliminado o ya se ha completado.</message>
 </messages>

@@ -69,4 +69,8 @@
     <message id="match_manage_complete_computetickets">Calcular a venda de bilhetes.</message>
     <message id="match_manage_complete_button">Concluir jogo</message>
     <message id="match_manage_complete_success">O jogo foi concluído com sucesso.</message>
+    <message id="match_manage_complete_cupwinner">Passa em caso de empate</message>
+    <message id="match_manage_complete_cupwinner_help">Só é necessário se o jogo a eliminar (ou a primeira e segunda mãos em conjunto) terminar empatado. Caso contrário, a seleção é ignorada.</message>
+    <message id="match_manage_complete_cupwinner_none">– escolher em caso de empate –</message>
+    <message id="match_manage_complete_cupwinner_required">O jogo a eliminar não está decidido. Escolhe quem passa. O jogo não foi concluído.</message>
 </messages>

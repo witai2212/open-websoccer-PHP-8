@@ -58,4 +58,5 @@
 	<message id="championsleague_grouptable_goals">Golos</message>
 	<message id="championsleague_grouptable_goalsreceived">Golos sofridos</message>
 	<message id="championsleague_grouptable_goaldiff">Dif.</message>
+    <message id="championsleague_eliminated">eliminado</message>
 </messages>

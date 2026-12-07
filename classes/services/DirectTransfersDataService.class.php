@@ -363,9 +363,11 @@ class DirectTransfersDataService {
 	
 		$fromTable = $websoccer->getConfig("db_prefix") . "_transfer_offer";
 	
-		$whereCondition = "sender_club_id = %d AND sender_user_id = %d";
+		// Must match getSentOffers(): sent offers are listed per club, so the count
+		// may not filter by sender_user_id either (partner fix 2026-11-25).
+		$whereCondition = "sender_club_id = %d";
 	
-		$result = $db->querySelect($columns, $fromTable, $whereCondition, array($clubId, $userId));
+		$result = $db->querySelect($columns, $fromTable, $whereCondition, array($clubId));
 		$players = $result->fetch_array();
 		$result->free();
 	
@@ -417,8 +419,8 @@ class DirectTransfersDataService {
 				"P.w_frische" => "player_strength_freshness",
 				"P.w_zufriedenheit" => "player_strength_satisfaction",
 				"P.position_main" => "player_position_main",
-				//"SU.id" => "sender_user_id",
-				//"SU.nick" => "sender_user_name",
+				"O.sender_user_id" => "sender_user_id",
+				"SU.nick" => "sender_user_name",
 				"SC.id" => "sender_club_id",
 				"SC.name" => "sender_club_name",
 				"RU.id" => "receiver_user_id",
@@ -440,7 +442,10 @@ class DirectTransfersDataService {
 		//$fromTable .= " INNER JOIN " . $websoccer->getConfig("db_prefix") . "_user AS SU ON SU.id = O.sender_user_id";
 		$fromTable .= " INNER JOIN " . $websoccer->getConfig("db_prefix") . "_verein AS SC ON SC.id = O.sender_club_id";
 		$fromTable .= " INNER JOIN " . $websoccer->getConfig("db_prefix") . "_verein AS RC ON RC.id = O.receiver_club_id";
-		$fromTable .= " INNER JOIN " . $websoccer->getConfig("db_prefix") . "_user AS RU ON RU.id = RC.user_id";
+		// LEFT JOIN: CPU clubs (user_id 0/NULL) have no user row. With an INNER JOIN, offers
+		// to CPU partner clubs disappeared from the "sent" list (partner fix 2026-11-25).
+		$fromTable .= " LEFT JOIN " . $websoccer->getConfig("db_prefix") . "_user AS RU ON RU.id = RC.user_id";
+		$fromTable .= " LEFT JOIN " . $websoccer->getConfig("db_prefix") . "_user AS SU ON SU.id = O.sender_user_id";
 		$fromTable .= " LEFT JOIN " . $websoccer->getConfig("db_prefix") . "_spieler AS EP1 ON EP1.id = O.offer_player1";
 		$fromTable .= " LEFT JOIN " . $websoccer->getConfig("db_prefix") . "_spieler AS EP2 ON EP2.id = O.offer_player2";
 		

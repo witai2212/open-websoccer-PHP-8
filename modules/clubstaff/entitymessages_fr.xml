@@ -19,4 +19,6 @@
     <message id="entity_clubstaff_active">Actif</message>
     <message id="entity_clubstaff_active_help">Seuls les membres du personnel actifs peuvent être recrutés par les clubs.</message>
 
+    <message id="entity_clubstaff_shady">Louche</message>
+    <message id="entity_clubstaff_shady_help">Pour les conseillers financiers, permet l'accès au compte privé du manager. Ignoré pour les autres rôles.</message>
 </messages>

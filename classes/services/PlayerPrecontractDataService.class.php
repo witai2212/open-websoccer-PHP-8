@@ -1,5 +1,8 @@
 <?php
-/** Vorverträge für ablösefreie Wechsel zum globalen Saisonwechsel. */
+/**
+ * Vorverträge für ablösefreie Wechsel zum globalen Saisonwechsel.
+ * CM23 Task 1026 | 08.09.2026 | Revision 1
+ */
 class PlayerPrecontractDataService {
     const STATUS_OPEN = 'open';
     const STATUS_ACCEPTED = 'accepted';
@@ -23,7 +26,7 @@ class PlayerPrecontractDataService {
         return $player
             && $player['status'] == '1'
             && (int) $player['verein_id'] > 0
-            && (int) $player['vertrag_spiele'] < $limit;
+            && (int) $player['vertrag_spiele'] <= $limit; // Task 1117: <= Limit (z. B. <= 10)
     }
 
     public static function hasAcceptedAgreement(WebSoccer $websoccer, DbConnection $db, $playerId) {
@@ -117,6 +120,23 @@ class PlayerPrecontractDataService {
         return $row ?: array();
     }
 
+    /**
+     * Task 1117: Anzahl offener Vorvertragsangebote ANDERER Vereine.
+     */
+    public static function getOpenExternalOfferCount(WebSoccer $websoccer, DbConnection $db, $playerId, $currentTeamId) {
+        $result = $db->querySelect(
+            'COUNT(*) AS offer_count',
+            $websoccer->getConfig('db_prefix') . '_player_precontract',
+            "player_id = %d AND destination_team_id <> %d AND status = 'open'",
+            array((int) $playerId, (int) $currentTeamId),
+            1
+        );
+        $row = $result->fetch_array();
+        $result->free();
+
+        return $row ? (int) $row['offer_count'] : 0;
+    }
+
     public static function getOpenOfferCount(WebSoccer $websoccer, DbConnection $db, $playerId) {
         $prefix = $websoccer->getConfig('db_prefix');
         $result = $db->querySelect(
@@ -189,7 +209,7 @@ class PlayerPrecontractDataService {
         $sql = "SELECT DISTINCT A.player_id, A.current_team_id
                 FROM {$prefix}_player_precontract A
                 INNER JOIN {$prefix}_spieler P ON P.id=A.player_id
-                WHERE A.status='open' AND P.vertrag_spiele >= " . (int) $limit;
+                WHERE A.status='open' AND P.vertrag_spiele > " . (int) $limit; // Task 1117
         $result = $db->executeQuery($sql);
         $players = array();
         while ($row = $result->fetch_array()) {
@@ -241,7 +261,8 @@ class PlayerPrecontractDataService {
         }
 
         $i18n = I18n::getInstance($websoccer->getConfig('supported_languages'));
-        TransferBlockadeDataService::assertPermanentTransferAllowed($websoccer, $db, $i18n, $playerId);
+        // Task 1202: Vorvertrag ist kein Verkauf -> Leihstatus hier nicht pruefen (unveraendertes Verhalten)
+        TransferBlockadeDataService::assertPermanentTransferAllowed($websoccer, $db, $i18n, $playerId, false);
 
         // CPU-Vereine dürfen nur die konfigurierte Anzahl aktiver externer
         // Vorverträge gleichzeitig besitzen. Ein vorhandenes Angebot darf
@@ -460,16 +481,71 @@ class PlayerPrecontractDataService {
         self::ensureComputerRetentionOffer($websoccer, $db, (int) $player['id'], $currentTeamId);
     }
 
+    /**
+     * Task 1117: Bedenkzeit an echten Spielen festmachen und spaetestens bei Vertragsende entscheiden.
+     *
+     * - waited_matches = Anzahl berechneter Spiele des aktuellen Vereins seit Angebotsabgabe
+     *   (statt blind +1 je Aufruf; der Aufruf erfolgt mehrfach pro Spieltag).
+     * - Entscheidung, sobald bei einem offenen Angebot des Spielers
+     *     a) die Bedenkzeit abgelaufen ist (waited >= decision_after) ODER
+     *     b) der Restvertrag nicht mehr fuer die restliche Bedenkzeit reicht
+     *        (vertrag_spiele <= decision_after - waited, inkl. Vertragsende).
+     */
     public static function processOpenOffers(WebSoccer $websoccer, DbConnection $db) {
         self::cancelIneligibleOpenOffers($websoccer, $db);
         $prefix = $websoccer->getConfig('db_prefix');
-        $db->executeQuery("UPDATE {$prefix}_player_precontract SET waited_matches = waited_matches + 1 WHERE status = 'open'");
-        $sql = "SELECT player_id
-                FROM {$prefix}_player_precontract
-                WHERE status = 'open'
-                GROUP BY player_id
-                HAVING MAX(waited_matches >= decision_after_matches) = 1";
+
+        $result = $db->executeQuery(
+            "SELECT A.id, A.waited_matches,
+                    (SELECT COUNT(*) FROM {$prefix}_spiel M
+                      WHERE M.berechnet = '1'
+                        AND M.spieltyp <> 'Freundschaft'
+                        AND M.datum > A.created_date
+                        AND (M.home_verein = A.current_team_id OR M.gast_verein = A.current_team_id)) AS played
+             FROM {$prefix}_player_precontract A
+             WHERE A.status = 'open'"
+        );
+        $updates = array();
+        while ($row = $result->fetch_array()) {
+            $played = min(255, (int) $row['played']);
+            if ($played !== (int) $row['waited_matches']) {
+                $updates[(int) $row['id']] = $played;
+            }
+        }
+        $result->free();
+        foreach ($updates as $offerId => $played) {
+            $db->queryUpdate(array('waited_matches' => $played), $prefix . '_player_precontract', 'id = %d', $offerId);
+        }
+
+        $sql = "SELECT A.player_id
+                FROM {$prefix}_player_precontract A
+                INNER JOIN {$prefix}_spieler P ON P.id = A.player_id
+                WHERE A.status = 'open'
+                GROUP BY A.player_id
+                HAVING MAX(A.waited_matches >= A.decision_after_matches
+                           OR P.vertrag_spiele <= GREATEST(0, A.decision_after_matches - A.waited_matches)) = 1";
         $result = $db->executeQuery($sql);
+        $playerIds = array();
+        while ($row = $result->fetch_array()) {
+            $playerIds[] = (int) $row['player_id'];
+        }
+        $result->free();
+
+        foreach ($playerIds as $playerId) {
+            self::decidePlayer($websoccer, $db, $playerId);
+        }
+
+        return count($playerIds);
+    }
+
+    public static function resolveOpenOffersForSeasonRollover(WebSoccer $websoccer, DbConnection $db) {
+        self::cancelIneligibleOpenOffers($websoccer, $db);
+        $prefix = $websoccer->getConfig('db_prefix');
+        $result = $db->executeQuery(
+            "SELECT DISTINCT player_id
+             FROM {$prefix}_player_precontract
+             WHERE status = 'open'"
+        );
         $playerIds = array();
         while ($row = $result->fetch_array()) {
             $playerIds[] = (int) $row['player_id'];
@@ -521,6 +597,16 @@ class PlayerPrecontractDataService {
         $isRetention = (int) $best['current_team_id'] === (int) $best['destination_team_id'];
 
         if ($isRetention) {
+            // Task 1117: zuerst die unterlegenen offenen Angebote schliessen, damit die
+            // DB-Sperre (Trigger cm23_spieler_precontract_extension_guard) die vom Spieler
+            // gewaehlte Verlaengerung beim eigenen Verein zulaesst.
+            $db->executeQuery(
+                "UPDATE {$prefix}_player_precontract
+                 SET status = 'rejected', decision_date = " . (int) $now . "
+                 WHERE player_id = " . (int) $playerId . "
+                   AND status = 'open'
+                   AND id <> " . (int) $best['id']
+            );
             self::applyRetentionAgreement($websoccer, $db, $best);
             $db->queryUpdate(
                 array('status' => 'completed', 'decision_date' => $now, 'completed_date' => $now),
@@ -588,128 +674,185 @@ class PlayerPrecontractDataService {
         }
     }
 
-    public static function executeAcceptedTransfers(WebSoccer $websoccer, DbConnection $db) {
+    /**
+     * Fuehrt angenommene Vorvertraege aus.
+     * Task 1202: $onlyExpiredContracts = true -> nur externe Wechsel von Spielern, deren Vertrag
+     * abgelaufen ist (vertrag_spiele <= 0) und die noch beim abgebenden Verein spielen. Wird im
+     * Reload aufgerufen, damit der Wechsel nicht erst zum Saisonwechsel passiert.
+     * Ohne Parameter (Saisonwechsel): unveraendertes Verhalten, alle angenommenen Vorvertraege.
+     */
+    public static function executeAcceptedTransfers(WebSoccer $websoccer, DbConnection $db, $onlyExpiredContracts = false) {
         $prefix = $websoccer->getConfig('db_prefix');
-        $result = $db->executeQuery("SELECT * FROM {$prefix}_player_precontract WHERE status = 'accepted'");
-        $count = 0;
-
+        if ($onlyExpiredContracts) {
+            $result = $db->executeQuery(
+                "SELECT A.*
+                 FROM {$prefix}_player_precontract A
+                 INNER JOIN {$prefix}_spieler P ON P.id = A.player_id
+                 WHERE A.status = 'accepted'
+                   AND A.current_team_id <> A.destination_team_id
+                   AND P.status = '1'
+                   AND P.verein_id = A.current_team_id
+                   AND COALESCE(P.vertrag_spiele, 0) <= 0
+                 ORDER BY A.decision_date ASC, A.id ASC"
+            );
+        } else {
+            $result = $db->executeQuery("SELECT * FROM {$prefix}_player_precontract WHERE status = 'accepted'");
+        }
+        $agreements = array();
         while ($agreement = $result->fetch_array()) {
-            if ((int) $agreement['current_team_id'] === (int) $agreement['destination_team_id']) {
-                self::applyRetentionAgreement($websoccer, $db, $agreement);
-                $db->queryUpdate(
-                    array('status' => 'completed', 'completed_date' => $websoccer->getNowAsTimestamp()),
-                    $prefix . '_player_precontract',
-                    'id = %d',
-                    (int) $agreement['id']
-                );
-                $count++;
-                continue;
+            $agreements[] = $agreement;
+        }
+        $result->free();
+
+        $count = 0;
+        foreach ($agreements as $agreement) {
+            // Task 1202: jeden Wechsel einzeln absichern, ein Fehler stoppt nicht alle anderen.
+            $ownTransaction = !$db->inTransaction();
+            try {
+                if ($ownTransaction) {
+                    $db->beginTransaction();
+                }
+                $done = self::executeAcceptedAgreement($websoccer, $db, $agreement);
+                if ($ownTransaction) {
+                    $db->commit();
+                }
+                if ($done) {
+                    $count++;
+                }
+            } catch (Throwable $e) {
+                if ($ownTransaction) {
+                    $db->rollback();
+                }
+                $msg = '[Precontract] Wechsel fehlgeschlagen, Vorvertrag ' . (int) $agreement['id']
+                    . ' / Spieler ' . (int) $agreement['player_id'] . ': ' . $e->getMessage();
+                error_log($msg);
+                echo $msg . "\n";
+                if (!$ownTransaction) {
+                    throw $e;
+                }
             }
+        }
 
-            $destination = TeamsDataService::getTeamSummaryById($websoccer, $db, (int) $agreement['destination_team_id']);
-            $current = TeamsDataService::getTeamSummaryById($websoccer, $db, (int) $agreement['current_team_id']);
-            if (!$destination) {
-                continue;
-            }
+        return $count;
+    }
 
-            BankAccountDataService::debitAmount(
-                $websoccer,
-                $db,
-                (int) $agreement['destination_team_id'],
-                (int) $agreement['hand_money'],
-                'Handgeld für ablösefreien Wechsel',
-                'Spieler'
-            );
-
-            $playerColumns = array(
-                'verein_id' => (int) $agreement['destination_team_id'],
-                'vertrag_gehalt' => (int) $agreement['contract_salary'],
-                'vertrag_torpraemie' => (int) $agreement['contract_goal_bonus'],
-                'vertrag_spiele' => self::normalizeContractMatches($websoccer, $agreement['contract_matches']),
-                'transfermarkt' => '0',
-                'transfer_start' => 0,
-                'transfer_ende' => 0,
-                'transfer_mindestgebot' => 0,
-                'lending_fee' => 0
-            );
-            TransferBlockadeDataService::addCompletedTransferColumns($websoccer, $playerColumns);
-
-            $db->queryUpdate(
-                $playerColumns,
-                $prefix . '_spieler',
-                'id = %d',
-                (int) $agreement['player_id']
-            );
-
-            $db->queryInsert(
-                array(
-                    'spieler_id' => (int) $agreement['player_id'],
-                    'seller_user_id' => !empty($current['user_id']) ? (int) $current['user_id'] : 0,
-                    'seller_club_id' => (int) $agreement['current_team_id'],
-                    'buyer_user_id' => (int) $agreement['destination_user_id'],
-                    'buyer_club_id' => (int) $agreement['destination_team_id'],
-                    'datum' => $websoccer->getNowAsTimestamp(),
-                    'directtransfer_amount' => 0
-                ),
-                $prefix . '_transfer'
-            );
-
-            if (class_exists('PlayerTalentChangeDataService')) {
-                PlayerTalentChangeDataService::applyTransferChance(
-                    $websoccer,
-                    $db,
-                    (int) $agreement['player_id'],
-                    (int) $agreement['destination_team_id'],
-                    (int) $agreement['destination_user_id']
-                );
-            }
-
-            $details = self::offerDetails($agreement);
-            if (!empty($current['user_id'])) {
-                TransferMessagesDataService::createPrecontractMessage(
-                    $websoccer,
-                    $db,
-                    (int) $current['user_id'],
-                    'completed',
-                    (int) $agreement['player_id'],
-                    (int) $agreement['current_team_id'],
-                    (int) $agreement['destination_team_id'],
-                    $details
-                );
-            }
-            if ((int) $agreement['destination_user_id'] > 0) {
-                TransferMessagesDataService::createPrecontractMessage(
-                    $websoccer,
-                    $db,
-                    (int) $agreement['destination_user_id'],
-                    'completed',
-                    (int) $agreement['player_id'],
-                    (int) $agreement['current_team_id'],
-                    (int) $agreement['destination_team_id'],
-                    $details
-                );
-            }
-
-            TransferMessagesDataService::createMajorTransferNewsForPlayer(
-                $websoccer,
-                $db,
-                (int) $agreement['player_id'],
-                (int) $agreement['current_team_id'],
-                (int) $agreement['destination_team_id'],
-                0
-            );
-
+    /**
+     * Task 1202: ausgelagert aus executeAcceptedTransfers (Logik unveraendert).
+     * @return bool true, wenn der Vorvertrag ausgefuehrt wurde.
+     */
+    private static function executeAcceptedAgreement(WebSoccer $websoccer, DbConnection $db, $agreement) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        if ((int) $agreement['current_team_id'] === (int) $agreement['destination_team_id']) {
+            self::applyRetentionAgreement($websoccer, $db, $agreement);
             $db->queryUpdate(
                 array('status' => 'completed', 'completed_date' => $websoccer->getNowAsTimestamp()),
                 $prefix . '_player_precontract',
                 'id = %d',
                 (int) $agreement['id']
             );
-            $count++;
+            return true;
         }
 
-        $result->free();
-        return $count;
+        $destination = TeamsDataService::getTeamSummaryById($websoccer, $db, (int) $agreement['destination_team_id']);
+        $current = TeamsDataService::getTeamSummaryById($websoccer, $db, (int) $agreement['current_team_id']);
+        if (!$destination) {
+            return false;
+        }
+
+        BankAccountDataService::debitAmount(
+            $websoccer,
+            $db,
+            (int) $agreement['destination_team_id'],
+            (int) $agreement['hand_money'],
+            'Handgeld für ablösefreien Wechsel',
+            'Spieler'
+        );
+
+        $playerColumns = array(
+            'verein_id' => (int) $agreement['destination_team_id'],
+            'vertrag_gehalt' => (int) $agreement['contract_salary'],
+            'vertrag_torpraemie' => (int) $agreement['contract_goal_bonus'],
+            'vertrag_spiele' => self::normalizeContractMatches($websoccer, $agreement['contract_matches']),
+            'transfermarkt' => '0',
+            'transfer_start' => 0,
+            'transfer_ende' => 0,
+            'transfer_mindestgebot' => 0,
+            'lending_fee' => 0
+        );
+        TransferBlockadeDataService::addCompletedTransferColumns($websoccer, $playerColumns);
+
+        $db->queryUpdate(
+            $playerColumns,
+            $prefix . '_spieler',
+            'id = %d',
+            (int) $agreement['player_id']
+        );
+
+        $db->queryInsert(
+            array(
+                'spieler_id' => (int) $agreement['player_id'],
+                'seller_user_id' => !empty($current['user_id']) ? (int) $current['user_id'] : 0,
+                'seller_club_id' => (int) $agreement['current_team_id'],
+                'buyer_user_id' => (int) $agreement['destination_user_id'],
+                'buyer_club_id' => (int) $agreement['destination_team_id'],
+                'datum' => $websoccer->getNowAsTimestamp(),
+                'directtransfer_amount' => 0
+            ),
+            $prefix . '_transfer'
+        );
+
+        if (class_exists('PlayerTalentChangeDataService')) {
+            PlayerTalentChangeDataService::applyTransferChance(
+                $websoccer,
+                $db,
+                (int) $agreement['player_id'],
+                (int) $agreement['destination_team_id'],
+                (int) $agreement['destination_user_id']
+            );
+        }
+
+        $details = self::offerDetails($agreement);
+        if (!empty($current['user_id'])) {
+            TransferMessagesDataService::createPrecontractMessage(
+                $websoccer,
+                $db,
+                (int) $current['user_id'],
+                'completed',
+                (int) $agreement['player_id'],
+                (int) $agreement['current_team_id'],
+                (int) $agreement['destination_team_id'],
+                $details
+            );
+        }
+        if ((int) $agreement['destination_user_id'] > 0) {
+            TransferMessagesDataService::createPrecontractMessage(
+                $websoccer,
+                $db,
+                (int) $agreement['destination_user_id'],
+                'completed',
+                (int) $agreement['player_id'],
+                (int) $agreement['current_team_id'],
+                (int) $agreement['destination_team_id'],
+                $details
+            );
+        }
+
+        TransferMessagesDataService::createMajorTransferNewsForPlayer(
+            $websoccer,
+            $db,
+            (int) $agreement['player_id'],
+            (int) $agreement['current_team_id'],
+            (int) $agreement['destination_team_id'],
+            0
+        );
+
+        $db->queryUpdate(
+            array('status' => 'completed', 'completed_date' => $websoccer->getNowAsTimestamp()),
+            $prefix . '_player_precontract',
+            'id = %d',
+            (int) $agreement['id']
+        );
+        return true;
     }
 
     private static function applyRetentionAgreement(WebSoccer $websoccer, DbConnection $db, $agreement) {
@@ -761,7 +904,7 @@ class PlayerPrecontractDataService {
                 WHERE P.status = '1'
                   AND P.verein_id > 0
                   AND P.verein_id <> " . (int) $teamId . "
-                  AND P.vertrag_spiele < " . (int) $limit . "
+                  AND P.vertrag_spiele <= " . (int) $limit . "
                   AND P.transfer_blocked_until <= " . (int) $websoccer->getNowAsTimestamp() . "
                   AND NOT EXISTS (
                       SELECT 1

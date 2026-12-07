@@ -19,6 +19,11 @@ class SeasonRolloverScheduleService {
     const CUP_KICKOFF_HOUR = 20;
     const CUP_KICKOFF_MINUTE = 0;
 
+    // CM23 sanity_correction Punkt 18: maximale Saisonlaenge in Wochen.
+    // Ligen mit mehr Spieltagen spielen in einzelnen Wochen zwei Spieltage (englische Woche).
+    // 46 = laengste Liga mit einem Spieltag pro Woche (24 Teams, 2 Runden).
+    const DEFAULT_LEAGUE_MAX_WEEKS = 46;
+
     public static function parseGermanDate($dateString, $hour = 15, $minute = 0) {
         $dateString = trim((string) $dateString);
         $parts = explode('.', $dateString);
@@ -107,7 +112,8 @@ class SeasonRolloverScheduleService {
         $result = $db->querySelect(
             'id',
             $prefix . '_spiel',
-            "datum >= %d AND datum < %d AND (home_verein IN (" . $teamSql . ") OR gast_verein IN (" . $teamSql . "))",
+            // Task 1117b: Freundschaftsspiele blockieren keine Pflichtspieltermine (sie werden bei Kollision abgesagt).
+            "datum >= %d AND datum < %d AND spieltyp <> 'Freundschaft' AND (home_verein IN (" . $teamSql . ") OR gast_verein IN (" . $teamSql . "))",
             array($dayStart, $nextDayStart),
             1
         );
@@ -225,7 +231,86 @@ class SeasonRolloverScheduleService {
         return $matchdaysPerRound * $rounds;
     }
 
-    public static function calculateCommonLeagueEndTimestamp(WebSoccer $websoccer, DbConnection $db, $firstLeagueFridayTimestamp, $rounds = 2) {
+    /**
+     * CM23 Punkt 18: Liest die maximale Saisonlaenge aus den Saisonwechsel-Optionen.
+     * Aeltere gespeicherte Laeufe ohne diese Option nutzen den Standardwert.
+     */
+    public static function getMaxWeeksFromOptions(array $options) {
+        return isset($options['league_max_weeks']) ? (int) $options['league_max_weeks'] : self::DEFAULT_LEAGUE_MAX_WEEKS;
+    }
+
+    /**
+     * CM23 Punkt 18: Anzahl Spielwochen der Saison.
+     * Ohne Deckel (maxWeeks < 1) oder wenn alle Ligen hineinpassen, eine Woche pro Spieltag.
+     * Sonst gedeckelt; hoechstens 2 Spieltage pro Woche (daher maxMatchdays <= 2 * maxWeeks - 1).
+     */
+    public static function getSeasonWeekCount($maxMatchdays, $maxWeeks = self::DEFAULT_LEAGUE_MAX_WEEKS) {
+        $maxMatchdays = (int) $maxMatchdays;
+        $maxWeeks = (int) $maxWeeks;
+
+        if ($maxWeeks < 1 || $maxMatchdays <= $maxWeeks) {
+            return $maxMatchdays;
+        }
+
+        if ($maxMatchdays > (2 * $maxWeeks) - 1) {
+            throw new Exception(
+                'Saisonlänge zu kurz: ' . $maxMatchdays . ' Spieltage passen auch mit englischen Wochen nicht in '
+                . $maxWeeks . ' Wochen (höchstens ' . ((2 * $maxWeeks) - 1) . ' Spieltage). Bitte "Max. Saisonwochen" erhöhen.'
+            );
+        }
+
+        return $maxWeeks;
+    }
+
+    /**
+     * CM23 Punkt 18: Spielwoche (0-basiert) eines Spieltags, gleichmaessig ueber die Saison verteilt.
+     */
+    public static function getMatchdayWeekIndex($matchdayIndex, $matchdayCount, $seasonWeeks) {
+        $matchdayIndex = (int) $matchdayIndex;
+        $matchdayCount = (int) $matchdayCount;
+        $seasonWeeks = (int) $seasonWeeks;
+
+        if ($matchdayCount <= 1 || $seasonWeeks <= 1) {
+            return max(0, $seasonWeeks - 1);
+        }
+
+        return (int) round($matchdayIndex * ($seasonWeeks - 1) / ($matchdayCount - 1));
+    }
+
+    /**
+     * CM23 Punkt 18: Erlaubte Tage innerhalb der Spielwoche (0 = Fr, 1 = Sa, 2 = So, 3 = Mo, 4 = Di).
+     * Englische Woche: erster Spieltag Fr/Sa, zweiter Mo/Di, damit immer mindestens ein Ruhetag dazwischen liegt.
+     */
+    public static function getMatchdayAllowedOffsets($matchdayIndex, $matchdayCount, $seasonWeeks) {
+        $week = self::getMatchdayWeekIndex($matchdayIndex, $matchdayCount, $seasonWeeks);
+
+        if ($matchdayIndex > 0 && self::getMatchdayWeekIndex($matchdayIndex - 1, $matchdayCount, $seasonWeeks) === $week) {
+            return array(3, 4);
+        }
+
+        if ($matchdayIndex < $matchdayCount - 1 && self::getMatchdayWeekIndex($matchdayIndex + 1, $matchdayCount, $seasonWeeks) === $week) {
+            return array(0, 1);
+        }
+
+        return array(0, 1, 2, 3, 4);
+    }
+
+    /**
+     * CM23 Punkt 18: Reihenfolge der zu probierenden Tage, beginnend beim bevorzugten erlaubten Tag.
+     */
+    public static function rotateAllowedOffsets(array $allowedOffsets, $preferredIndex) {
+        $allowedOffsets = array_values($allowedOffsets);
+        $count = count($allowedOffsets);
+        $ordered = array();
+
+        for ($step = 0; $step < $count; $step++) {
+            $ordered[] = (int) $allowedOffsets[((int) $preferredIndex + $step) % $count];
+        }
+
+        return $ordered;
+    }
+
+    public static function calculateCommonLeagueEndTimestamp(WebSoccer $websoccer, DbConnection $db, $firstLeagueFridayTimestamp, $rounds = 2, $maxWeeks = self::DEFAULT_LEAGUE_MAX_WEEKS) {
         $firstLeagueFridayTimestamp = self::nextWeekday(
             (int) $firstLeagueFridayTimestamp,
             5,
@@ -249,9 +334,11 @@ class SeasonRolloverScheduleService {
             return self::addDays($firstLeagueFridayTimestamp, 4, self::LEAGUE_KICKOFF_HOUR, self::LEAGUE_KICKOFF_MINUTE);
         }
 
+        $seasonWeeks = self::getSeasonWeekCount($maxMatchdays, $maxWeeks);
+
         $lastMatchweekFriday = self::addDays(
             $firstLeagueFridayTimestamp,
-            ($maxMatchdays - 1) * 7,
+            ($seasonWeeks - 1) * 7,
             self::LEAGUE_KICKOFF_HOUR,
             self::LEAGUE_KICKOFF_MINUTE
         );
@@ -423,8 +510,8 @@ class SeasonRolloverScheduleService {
         return $fullSchedule;
     }
 
-    private static function findLeagueMatchTimestamp(WebSoccer $websoccer, DbConnection $db, array $teamIds, $matchweekFriday, $preferredOffset, $isFinalMatchday) {
-        $preferredOffset = max(0, min(4, (int) $preferredOffset));
+    private static function findLeagueMatchTimestamp(WebSoccer $websoccer, DbConnection $db, array $teamIds, $matchweekFriday, $preferredOffset, $isFinalMatchday, array $allowedOffsets = array(0, 1, 2, 3, 4)) {
+        $preferredOffset = max(0, (int) $preferredOffset);
 
         if ($isFinalMatchday) {
             $candidate = self::addDays(
@@ -447,10 +534,8 @@ class SeasonRolloverScheduleService {
             return $candidate;
         }
 
-        $offsets = array();
-        for ($step = 0; $step < 5; $step++) {
-            $offsets[] = ($preferredOffset + $step) % 5;
-        }
+        // CM23 Punkt 18: nur die fuer diesen Spieltag erlaubten Tage (englische Woche: Fr/Sa bzw. Mo/Di)
+        $offsets = self::rotateAllowedOffsets($allowedOffsets, $preferredOffset);
 
         foreach ($offsets as $offset) {
             $candidate = self::addDays(
@@ -474,7 +559,7 @@ class SeasonRolloverScheduleService {
         throw new Exception('Kein konfliktfreier Liga-Termin innerhalb der Spielwoche gefunden.');
     }
 
-    public static function generateLeagueSchedulesForOpenSeasons(WebSoccer $websoccer, DbConnection $db, $firstLeagueFridayTimestamp, $rounds = 2) {
+    public static function generateLeagueSchedulesForOpenSeasons(WebSoccer $websoccer, DbConnection $db, $firstLeagueFridayTimestamp, $rounds = 2, $maxWeeks = self::DEFAULT_LEAGUE_MAX_WEEKS) {
         $prefix = $websoccer->getConfig('db_prefix');
         $firstLeagueFridayTimestamp = self::nextWeekday(
             (int) $firstLeagueFridayTimestamp,
@@ -523,6 +608,7 @@ class SeasonRolloverScheduleService {
 
         $createdMatches = 0;
         $processedSeasons = array();
+        $seasonWeeks = self::getSeasonWeekCount($maxMatchdays, $maxWeeks);
 
         foreach ($preparedSeasons as $preparedSeason) {
             $season = $preparedSeason['season'];
@@ -534,13 +620,8 @@ class SeasonRolloverScheduleService {
             foreach ($fullSchedule as $matchdayIndex => $matches) {
                 $matchdayNumber = $matchdayIndex + 1;
 
-                if ($matchdayCount <= 1 || $maxMatchdays <= 1) {
-                    $weekIndex = max(0, $maxMatchdays - 1);
-                } else {
-                    $weekIndex = (int) round(
-                        $matchdayIndex * ($maxMatchdays - 1) / ($matchdayCount - 1)
-                    );
-                }
+                $weekIndex = self::getMatchdayWeekIndex($matchdayIndex, $matchdayCount, $seasonWeeks);
+                $allowedOffsets = self::getMatchdayAllowedOffsets($matchdayIndex, $matchdayCount, $seasonWeeks);
 
                 $matchweekFriday = self::addDays(
                     $firstLeagueFridayTimestamp,
@@ -555,14 +636,15 @@ class SeasonRolloverScheduleService {
                     $homeTeam = (int) $match[0];
                     $guestTeam = (int) $match[1];
 
-                    $preferredOffset = $isFinalMatchday ? 4 : ($matchIndex % 5);
+                    $preferredOffset = $isFinalMatchday ? 4 : $matchIndex;
                     $timestamp = self::findLeagueMatchTimestamp(
                         $websoccer,
                         $db,
                         array($homeTeam, $guestTeam),
                         $matchweekFriday,
                         $preferredOffset,
-                        $isFinalMatchday
+                        $isFinalMatchday,
+                        $allowedOffsets
                     );
 
                     $db->queryInsert(
@@ -588,7 +670,7 @@ class SeasonRolloverScheduleService {
         $commonLeagueEnd = ($maxMatchdays > 0)
             ? self::addDays(
                 $firstLeagueFridayTimestamp,
-                (($maxMatchdays - 1) * 7) + 4,
+                (($seasonWeeks - 1) * 7) + 4,
                 self::LEAGUE_KICKOFF_HOUR,
                 self::LEAGUE_KICKOFF_MINUTE
             )
@@ -604,6 +686,7 @@ class SeasonRolloverScheduleService {
             'skipped_seasons' => $skippedSeasons,
             'created_matches' => $createdMatches,
             'maximum_matchdays' => $maxMatchdays,
+            'season_weeks' => $seasonWeeks,
             'common_league_end' => self::formatGermanDate($commonLeagueEnd) . ' 11:00'
         );
     }

@@ -190,4 +190,6 @@
     <message id="activitylog_liquidate-merchandising-collection">%s ha liquidado existencias restantes de merchandising.</message>
     <message id="activitylog_start-merchandising-campaign">%s ha iniciado una campaña de merchandising.</message>
 
+    <message id="merchandising_notification_delivery_summary">Ha llegado una entrega de mercancía: {products}</message>
+    <message id="merchandising_notification_matchday_stock_summary">Aviso de existencias tras la jornada: {products}</message>
 </messages>

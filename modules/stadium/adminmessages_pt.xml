@@ -60,4 +60,9 @@
 	
 	<message id="settings_label_stadium_vipquality_effect">Efeito do estado dos camarotes VIP</message>
 	<message id="settings_label_stadium_vipquality_effect_help">Pontos percentuais de espectadores a menos nos jogos em casa por cada nível em falta.</message>
+    <message id="settings_label_stadium_naming_offer_count">Número de propostas de direitos de nome</message>
+    <message id="settings_label_stadium_naming_min_payout">Pagamento mínimo dos direitos de nome</message>
+    <message id="settings_label_stadium_naming_base_factor_percent">Direitos de nome: fator base (%)</message>
+    <message id="settings_label_stadium_naming_capacity_bonus_per_seat">Direitos de nome: bónus por lugar</message>
+    <message id="settings_label_stadium_naming_fan_mood_max_bonus_percent">Direitos de nome: bónus máx. pelo ânimo dos adeptos (%)</message>
 </messages>

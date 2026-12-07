@@ -2,7 +2,7 @@
 /******************************************************
 
   Season rollover orchestration for OpenWebSoccer-Sim.
-  CM23 Task 1002 | 24.08.2026 | Revision 1
+  CM23 Task 1026 | 08.09.2026 | Revision 2
 
 ******************************************************/
 
@@ -71,7 +71,8 @@ class SeasonRolloverDataService {
             'conmebol_lib_start_date' => SeasonRolloverScheduleService::formatGermanDate($libStart),
             'conmebol_sud_start_date' => SeasonRolloverScheduleService::formatGermanDate($sudStart),
             'concacaf_start_date' => SeasonRolloverScheduleService::formatGermanDate($concacafStart),
-            'league_rounds' => 2
+            'league_rounds' => 2,
+            'league_max_weeks' => SeasonRolloverScheduleService::DEFAULT_LEAGUE_MAX_WEEKS
         );
     }
 
@@ -93,7 +94,8 @@ class SeasonRolloverDataService {
             'conmebol_lib_start_date' => isset($request['conmebol_lib_start_date']) ? trim((string) $request['conmebol_lib_start_date']) : $defaults['conmebol_lib_start_date'],
             'conmebol_sud_start_date' => isset($request['conmebol_sud_start_date']) ? trim((string) $request['conmebol_sud_start_date']) : $defaults['conmebol_sud_start_date'],
             'concacaf_start_date' => isset($request['concacaf_start_date']) ? trim((string) $request['concacaf_start_date']) : $defaults['concacaf_start_date'],
-            'league_rounds' => isset($request['league_rounds']) ? (int) $request['league_rounds'] : $defaults['league_rounds']
+            'league_rounds' => isset($request['league_rounds']) ? (int) $request['league_rounds'] : $defaults['league_rounds'],
+            'league_max_weeks' => isset($request['league_max_weeks']) ? (int) $request['league_max_weeks'] : $defaults['league_max_weeks']
         );
     }
 
@@ -124,6 +126,12 @@ class SeasonRolloverDataService {
             $errors[] = 'Ungültige Anzahl an Liga-Runden.';
         }
 
+        // CM23 Punkt 18: 0 = kein Deckel (eine Woche pro Spieltag)
+        $maxWeeks = SeasonRolloverScheduleService::getMaxWeeksFromOptions($options);
+        if ($maxWeeks !== 0 && ($maxWeeks < 20 || $maxWeeks > 80)) {
+            $errors[] = 'Ungültige maximale Saisonlänge (0 oder 20 bis 80 Wochen).';
+        }
+
         foreach (array('league_start_date', 'national_cup_start_date', 'cl_start_date', 'ul_start_date', 'conmebol_lib_start_date', 'conmebol_sud_start_date', 'concacaf_start_date') as $dateKey) {
             try {
                 SeasonRolloverScheduleService::parseGermanDate($options[$dateKey], 12, 0);
@@ -140,9 +148,18 @@ class SeasonRolloverDataService {
         $completedSeasons = array();
         $errors = array();
 
+        // Liga-Zugehoerigkeit der Vereine VOR Auf-/Abstieg festhalten. Waehrend der Schleife
+        // wechseln Vereine die Liga; spielerbezogene Schritte laufen deshalb erst danach,
+        // einmal pro Spieler, auf Basis dieses Stands (sanity_correction Punkt 10).
+        $teamLeagueAtStart = self::captureTeamLeagues($websoccer, $db, $eligibleSeasons);
+
+        // Jede Saison in einer eigenen Transaktion: bei einem Fehler bleibt die Saison
+        // vollstaendig offen und kann nach der Korrektur erneut beendet werden
+        // (sanity_correction Punkt 12).
         foreach ($eligibleSeasons as $season) {
+            $db->beginTransaction();
             try {
-                $completedSeasons[] = self::completeSingleSeason(
+                $completedSeason = self::completeSingleSeason(
                     $websoccer,
                     $db,
                     $i18n,
@@ -154,18 +171,28 @@ class SeasonRolloverDataService {
                     (int) $options['accomplish_reward'],
                     (int) $options['max_youth_age']
                 );
-            } catch (Exception $e) {
-                $errors[] = $season['league_name'] . ' / ' . $season['name'] . ': ' . $e->getMessage();
+                $db->commit();
+                $completedSeasons[] = $completedSeason;
+            } catch (Throwable $e) {
+                $db->rollback();
+                $errors[] = $season['league_name'] . ' / ' . $season['name'] . ': ' . $e->getMessage() . ' (zurueckgerollt)';
             }
         }
 
+        $playerSeasonEnd = array();
         $globalFinalization = array();
         if (!empty($completedSeasons)) {
+            try {
+                $playerSeasonEnd = self::processPlayersSeasonEnd($websoccer, $db, $completedSeasons, $teamLeagueAtStart, (int) $options['retirement_age']);
+            } catch (Exception $e) {
+                $errors[] = 'Spieler-Saisonende: ' . $e->getMessage();
+            }
             $globalFinalization = self::runGlobalSeasonFinalization($websoccer, $db);
         }
 
         return array(
             'completed_seasons' => $completedSeasons,
+            'player_season_end' => $playerSeasonEnd,
             'global_finalization' => $globalFinalization,
             'errors' => $errors
         );
@@ -202,63 +229,28 @@ class SeasonRolloverDataService {
             throw new Exception('Nicht alle Ligaspiele wurden berechnet.');
         }
 
+        // Eine Saison ohne Ligaspiele (z. B. noch kein Spielplan) darf nicht beendet werden.
+        $leagueMatchesResult = $db->querySelect(
+            'COUNT(*) AS league_matches',
+            $prefix . '_spiel',
+            "saison_id = %d AND spieltyp = 'Ligaspiel'",
+            (int) $season['id'],
+            1
+        );
+        $leagueMatchesRow = $leagueMatchesResult->fetch_array();
+        $leagueMatchesResult->free();
+
+        if (empty($leagueMatchesRow['league_matches'])) {
+            throw new Exception('Saison hat keine Ligaspiele und kann nicht beendet werden.');
+        }
+
         $managerMissionsActive = (class_exists('ManagerMissionsDataService') && ManagerMissionsDataService::isEnabled($websoccer));
 
         $seasonColumns = array('beendet' => '1');
 
-        $talentChanges = 0;
-        if (class_exists('PlayerTalentChangeDataService')) {
-            $talentChanges = PlayerTalentChangeDataService::processSeasonEnd($websoccer, $db, (int) $season['id'], (int) $season['liga_id']);
-        }
-
-        $playerResetColumns = array(
-            'P.sa_tore',
-            'P.sa_spiele',
-            'P.sa_karten_gelb',
-            'P.sa_karten_gelb_rot',
-            'P.sa_karten_rot',
-            'P.sa_assists'
-        );
-
-        $playersSql = 'UPDATE ' . $prefix . '_spieler AS P INNER JOIN ' . $prefix . '_verein AS T ON T.id = P.verein_id SET ';
-        foreach ($playerResetColumns as $playerResetColumn) {
-            $playersSql .= $playerResetColumn . ' = 0, ';
-        }
-        $playersSql .= 'P.age = P.age + 1 WHERE T.liga_id = ' . (int) $season['liga_id'];
-        $db->executeQuery($playersSql);
-
-        $playersSql = 'UPDATE ' . $prefix . '_spieler AS P SET ';
-        $firstColumn = true;
-        foreach ($playerResetColumns as $playerResetColumn) {
-            if ($firstColumn) {
-                $firstColumn = false;
-            } else {
-                $playersSql .= ', ';
-            }
-            $playersSql .= $playerResetColumn . ' = 0';
-        }
-        $playersSql .= " WHERE P.status = '1' AND (P.verein_id = 0 OR P.verein_id IS NULL)";
-        $db->executeQuery($playersSql);
-
-        $retirementSummary = array('retired_players' => 0, 'replacement_players' => 0);
-        if ($retirementAge > 0) {
-            $ageColumn = 'P.age';
-            if ($websoccer->getConfig('players_aging') == 'birthday') {
-                $ageColumn = 'TIMESTAMPDIFF(YEAR, P.geburtstag, CURDATE())';
-            }
-
-            $retirementSummary = self::retirePlayersOfLeagueAndCreateReplacements(
-                $websoccer,
-                $db,
-                (int) $season['liga_id'],
-                (int) $retirementAge,
-                $ageColumn
-            );
-        }
-
-        if (class_exists('ComputerYouthTeamsDataService')) {
-            ComputerYouthTeamsDataService::promoteEligibleYouthPlayersForLeague($websoccer, $db, (int) $season['liga_id'], true);
-        }
+        // Talentaenderung, Spielerstatistik-Reset, Altern, Karriereende und Jugend-Befoerderung
+        // laufen nicht mehr pro Liga, sondern einmal global in processPlayersSeasonEnd().
+        // $retirementAge wird hier daher nicht mehr verwendet.
 
         $moveResult = $db->querySelect(
             'target_league_id, platz_von AS rank_from, platz_bis AS rank_to',
@@ -340,7 +332,8 @@ class SeasonRolloverDataService {
                     'rank' => (int) $rank,
                     'date_recorded' => $websoccer->getNowAsTimestamp()
                 ),
-                $prefix . '_achievement'
+                $prefix . '_achievement',
+                TRUE // UNIQUE(team_id, season_id): doppelte Eintraege werden ignoriert
             );
 
             if (!empty($team['user_id']) && (int) $team['user_id'] > 0) {
@@ -399,9 +392,144 @@ class SeasonRolloverDataService {
         );
 
         $season['processed_teams'] = $processedTeams;
-        $season['talent_changes'] = $talentChanges;
-        $season['retirement_summary'] = $retirementSummary;
         return $season;
+    }
+
+    /**
+     * Liefert team_id => liga_id fuer alle Vereine in Ligen der uebergebenen Saisons (Stand vor dem Saisonende).
+     */
+    private static function captureTeamLeagues(WebSoccer $websoccer, DbConnection $db, array $seasons) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $leagueIds = array();
+        foreach ($seasons as $season) {
+            $leagueIds[(int) $season['league_id']] = true;
+        }
+        if (empty($leagueIds)) {
+            return array();
+        }
+
+        $teamLeagues = array();
+        $result = $db->executeQuery('SELECT id, liga_id FROM ' . $prefix . '_verein WHERE liga_id IN (' . implode(',', array_keys($leagueIds)) . ')');
+        while ($row = $result->fetch_array()) {
+            $teamLeagues[(int) $row['id']] = (int) $row['liga_id'];
+        }
+        $result->free();
+
+        return $teamLeagues;
+    }
+
+    /**
+     * Spielerbezogenes Saisonende, genau einmal pro Lauf (nicht pro Liga):
+     * 1. Talentaenderung (mit der Saisonstatistik VOR dem Zuruecksetzen)
+     * 2. Saisonstatistik zuruecksetzen und Alter + 1
+     * 3. Karriereende inkl. Ersatzspieler fuer CPU-Vereine
+     * 4. Befoerderung von CPU-Jugendspielern
+     *
+     * Massgeblich ist die Liga-Zugehoerigkeit der Vereine vor Auf-/Abstieg. Beruecksichtigt
+     * werden nur Vereine aus Ligen, deren Saison in diesem Lauf tatsaechlich beendet wurde.
+     */
+    private static function processPlayersSeasonEnd(WebSoccer $websoccer, DbConnection $db, array $completedSeasons, array $teamLeagueAtStart, $retirementAge) {
+        $prefix = $websoccer->getConfig('db_prefix');
+
+        // Liga => beendete Saison (bei mehreren beendeten Saisons einer Liga zaehlt nur die erste)
+        $leagueSeason = array();
+        foreach ($completedSeasons as $season) {
+            $leagueId = (int) $season['liga_id'];
+            if (!isset($leagueSeason[$leagueId])) {
+                $leagueSeason[$leagueId] = (int) $season['id'];
+            }
+        }
+
+        // Verein => Saison, fuer deren Ende seine Spieler verarbeitet werden
+        $teamSeason = array();
+        foreach ($teamLeagueAtStart as $teamId => $leagueId) {
+            if (isset($leagueSeason[$leagueId])) {
+                $teamSeason[(int) $teamId] = $leagueSeason[$leagueId];
+            }
+        }
+
+        $summary = array(
+            'teams' => count($teamSeason),
+            'talent_changes' => 0,
+            'aged_players' => 0,
+            'retired_players' => 0,
+            'replacement_players' => 0,
+            'youth_promotions' => 0
+        );
+
+        $teamIds = array_keys($teamSeason);
+
+        // Schritte 1-3 gemeinsam in einer Transaktion (Punkt 12): Talent, Altern und
+        // Karriereende werden entweder vollstaendig oder gar nicht ausgefuehrt.
+        $db->beginTransaction();
+        try {
+            // 1. Talentaenderung - muss vor dem Zuruecksetzen der Statistik laufen
+            if (class_exists('PlayerTalentChangeDataService') && !empty($teamIds)) {
+                $summary['talent_changes'] = PlayerTalentChangeDataService::processSeasonEndForTeams($websoccer, $db, $teamSeason);
+            }
+
+            // 2. Statistik zuruecksetzen und altern - einmal pro Spieler
+            $playerResetColumns = array(
+                'P.sa_tore',
+                'P.sa_spiele',
+                'P.sa_karten_gelb',
+                'P.sa_karten_gelb_rot',
+                'P.sa_karten_rot',
+                'P.sa_assists'
+            );
+            $resetSql = array();
+            foreach ($playerResetColumns as $playerResetColumn) {
+                $resetSql[] = $playerResetColumn . ' = 0';
+            }
+
+            // Einheitliches Altersmodell (sanity_correction Punkt 11): age und geburtstag werden
+            // gemeinsam um ein Jahr verschoben, damit Berechnungen ueber geburtstag
+            // (players_aging = birthday) und ueber age immer dasselbe Alter ergeben.
+            $agingSql = 'P.age = P.age + 1, P.geburtstag = DATE_SUB(P.geburtstag, INTERVAL 1 YEAR)';
+
+            foreach (array_chunk($teamIds, 500) as $teamIdChunk) {
+                $db->executeQuery(
+                    'UPDATE ' . $prefix . '_spieler AS P SET ' . implode(', ', $resetSql) . ', ' . $agingSql
+                    . ' WHERE P.verein_id IN (' . implode(',', array_map('intval', $teamIdChunk)) . ')'
+                );
+                $summary['aged_players'] += (int) $db->connection->affected_rows;
+            }
+
+            // Vereinslose aktive Spieler altern ebenfalls (einmal pro Lauf)
+            $db->executeQuery(
+                'UPDATE ' . $prefix . '_spieler AS P SET ' . implode(', ', $resetSql) . ', ' . $agingSql
+                . " WHERE P.status = '1' AND (P.verein_id = 0 OR P.verein_id IS NULL)"
+            );
+            $summary['aged_players'] += (int) $db->connection->affected_rows;
+
+            // 3. Karriereende - einmal pro Spieler
+            if ($retirementAge > 0 && !empty($teamIds)) {
+                $ageColumn = 'P.age';
+                if ($websoccer->getConfig('players_aging') == 'birthday') {
+                    $ageColumn = 'TIMESTAMPDIFF(YEAR, P.geburtstag, CURDATE())';
+                }
+
+                foreach (array_chunk($teamIds, 500) as $teamIdChunk) {
+                    $retirement = self::retirePlayersOfTeamsAndCreateReplacements($websoccer, $db, $teamIdChunk, (int) $retirementAge, $ageColumn);
+                    $summary['retired_players'] += (int) $retirement['retired_players'];
+                    $summary['replacement_players'] += (int) $retirement['replacement_players'];
+                }
+            }
+
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollback();
+            throw new Exception('Talent/Altern/Karriereende zurueckgerollt: ' . $e->getMessage());
+        }
+
+        // 4. Jugend-Befoerderung je beendeter Liga (nach Karriereende, damit frei gewordene Plaetze besetzt werden)
+        if (class_exists('ComputerYouthTeamsDataService')) {
+            foreach (array_keys($leagueSeason) as $leagueId) {
+                $summary['youth_promotions'] += (int) ComputerYouthTeamsDataService::promoteEligibleYouthPlayersForLeague($websoccer, $db, (int) $leagueId, true);
+            }
+        }
+
+        return $summary;
     }
 
     private static function processManagerSeasonTargets(WebSoccer $websoccer, DbConnection $db, array $team, $rank, $managerMissionsActive, $fireManager, $popularityReduc, $missedPenalty, $accomplishReward) {
@@ -508,14 +636,18 @@ class SeasonRolloverDataService {
         $result->free();
     }
 
-    private static function retirePlayersOfLeagueAndCreateReplacements(WebSoccer $websoccer, DbConnection $db, $leagueId, $retirementAge, $ageColumnSql) {
+    private static function retirePlayersOfTeamsAndCreateReplacements(WebSoccer $websoccer, DbConnection $db, array $teamIds, $retirementAge, $ageColumnSql) {
         $prefix = $websoccer->getConfig('db_prefix');
+        $teamIds = array_map('intval', $teamIds);
+        if (empty($teamIds)) {
+            return array('retired_players' => 0, 'replacement_players' => 0);
+        }
         $fromTable = $prefix . '_spieler AS P INNER JOIN ' . $prefix . '_verein AS T ON T.id = P.verein_id INNER JOIN ' . $prefix . '_liga AS L ON L.id = T.liga_id';
         $columns = 'P.*, T.id AS team_id, T.user_id AS team_user_id, L.land AS league_country, T.strength AS team_strength';
-        $whereCondition = 'T.liga_id = %d AND P.status = \'1\' AND ' . (int) $retirementAge . ' <= ' . $ageColumnSql;
+        $whereCondition = 'T.id IN (' . implode(',', $teamIds) . ') AND P.status = \'1\' AND ' . (int) $retirementAge . ' <= ' . $ageColumnSql;
 
         $retiringPlayers = array();
-        $result = $db->querySelect($columns, $fromTable, $whereCondition, (int) $leagueId);
+        $result = $db->querySelect($columns, $fromTable, $whereCondition);
         while ($player = $result->fetch_array()) {
             $retiringPlayers[] = $player;
         }
@@ -738,6 +870,7 @@ class SeasonRolloverDataService {
         SalaryStatisticsDataService::updateSalaryStats($websoccer, $db);
         BankAccountDataService::payTaxes($websoccer, $db);
         $transferPenaltyDistribution = TransferPenaltyDataService::distributePenalties($websoccer, $db);
+        $precontractDecisions = PlayerPrecontractDataService::resolveOpenOffersForSeasonRollover($websoccer, $db);
         $precontractTransfers = PlayerPrecontractDataService::executeAcceptedTransfers($websoccer, $db);
         $parentClubConflictResolution = array();
         if (class_exists('ParentClubDataService')) {
@@ -747,6 +880,7 @@ class SeasonRolloverDataService {
         return array(
             'salary_statistics_updated' => 1,
             'taxes_processed' => 1,
+            'precontract_decisions' => $precontractDecisions,
             'precontract_transfers' => $precontractTransfers,
             'transfer_penalty_distribution' => $transferPenaltyDistribution,
             'parent_club_conflict_resolution' => $parentClubConflictResolution
@@ -861,7 +995,8 @@ class SeasonRolloverDataService {
                     $websoccer,
                     $db,
                     $leagueStartTimestamp,
-                    (int) $options['league_rounds']
+                    (int) $options['league_rounds'],
+                    SeasonRolloverScheduleService::getMaxWeeksFromOptions($options)
                 );
                 $nationalCupFinalTimestamp = SeasonRolloverScheduleService::getNationalCupFinalTimestamp(
                     $commonLeagueEndTimestamp
@@ -889,7 +1024,8 @@ class SeasonRolloverDataService {
                     $websoccer,
                     $db,
                     $leagueStartTimestamp,
-                    (int) $options['league_rounds']
+                    (int) $options['league_rounds'],
+                    SeasonRolloverScheduleService::getMaxWeeksFromOptions($options)
                 );
                 $nationalCupFinalTimestamp = SeasonRolloverScheduleService::getNationalCupFinalTimestamp(
                     $commonLeagueEndTimestamp
@@ -936,7 +1072,8 @@ class SeasonRolloverDataService {
                         SeasonRolloverScheduleService::LEAGUE_KICKOFF_HOUR,
                         SeasonRolloverScheduleService::LEAGUE_KICKOFF_MINUTE
                     ),
-                    (int) $options['league_rounds']
+                    (int) $options['league_rounds'],
+                    SeasonRolloverScheduleService::getMaxWeeksFromOptions($options)
                 );
         }
 

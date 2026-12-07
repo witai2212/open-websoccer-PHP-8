@@ -137,6 +137,8 @@
 {% endif %}
 
 <p><i class="icon-off"></i> <a href="{{ env.getInternalActionUrl("logout") }}"> {{ i18n.getMessage('userprofile_block_link_logout') }}</a>
-| <i class="icon-user"></i> <a href="{{ env.getInternalUrl("profile") }}"> {{ i18n.getMessage('userprofile_block_link_profile') }}</a></p>
+| <i class="icon-user"></i> <a href="{{ env.getInternalUrl("profile") }}"> {{ i18n.getMessage('userprofile_block_link_profile') }}</a>
+<br/><i class="icon-plane"></i> <a href="{{ env.getInternalUrl("absence") }}"> {{ i18n.getNavigationLabel('absence') }}</a>
+| <i class="icon-remove-circle"></i> <a href="{{ env.getInternalUrl("cancellation") }}"> {{ i18n.getNavigationLabel('cancellation') }}</a></p>
 
 {% endblock %}

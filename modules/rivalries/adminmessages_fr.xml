@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="rivalry_navlabel">Rivalités</message>
+    <message id="settings_label_rivalries_enabled">Activer les rivalités et derbys</message>
+    <message id="settings_label_rivalries_enabled_help">Active les effets de derby automatiques et gérés manuellement.</message>
+    <message id="settings_label_rivalries_auto_history_min_matches">Matchs historiques avant rivalité automatique</message>
+    <message id="settings_label_rivalries_auto_history_min_matches_help">Nombre de matchs de championnat/coupe déjà joués entre deux équipes du même pays à partir duquel un derby est détecté automatiquement.</message>
+    <message id="settings_label_rivalries_create_preview_news">Créer l'avant-match du derby en actualité</message>
+    <message id="settings_label_rivalries_create_preview_news_help">Crée automatiquement une actualité avant le derby.</message>
+    <message id="settings_label_rivalries_create_result_news">Créer le résultat du derby en actualité</message>
+    <message id="settings_label_rivalries_create_result_news_help">Crée automatiquement une actualité de résultat après le derby.</message>
+</messages>

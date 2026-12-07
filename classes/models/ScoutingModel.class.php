@@ -112,10 +112,12 @@ class ScoutingModel implements IModel {
                 continue;
             }
 
+            // Task 1117: sichtbar, wenn der User den Scout irgendwann eingestellt hat
+            // (Eintrag in scout_expertise_knowledge) ODER ihn aktuell eingestellt hat.
             $result = $this->_db->querySelect(
-                'S.expertise',
-                $prefix . 'scout AS S INNER JOIN ' . $prefix . 'scout_expertise_knowledge AS K ON K.scout_id = S.id',
-                'S.id = %d AND K.user_id = %d',
+                'S.expertise, S.hired_by_user_id, K.id AS knowledge_id',
+                $prefix . 'scout AS S LEFT JOIN ' . $prefix . 'scout_expertise_knowledge AS K ON K.scout_id = S.id AND K.user_id = ' . (int) $userId,
+                'S.id = %d AND (K.id IS NOT NULL OR S.hired_by_user_id = %d)',
                 array((int) $scout['id'], (int) $userId),
                 1
             );
@@ -125,6 +127,14 @@ class ScoutingModel implements IModel {
             if ($row && isset($row['expertise'])) {
                 $scouts[$index]['expertise_known'] = 1;
                 $scouts[$index]['expertise'] = (int) $row['expertise'];
+
+                // Selbstheilung fuer vor dem Fix eingestellte Scouts: dauerhaft merken.
+                if (empty($row['knowledge_id'])) {
+                    $this->_db->executeQuery(
+                        'INSERT IGNORE INTO ' . $prefix . 'scout_expertise_knowledge (user_id, scout_id, revealed_date) VALUES ('
+                        . (int) $userId . ', ' . (int) $scout['id'] . ', ' . (int) $this->_websoccer->getNowAsTimestamp() . ')'
+                    );
+                }
             }
         }
 

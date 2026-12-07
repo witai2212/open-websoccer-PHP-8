@@ -1,5 +1,5 @@
 <?php
-// CM23 Task 1004 | 2026-08-24 | Revision 1
+// CM23 Tasks 1004 + 1013 | 2026-08-26 | Revision 2
 /******************************************************
 
   This file is part of OpenWebSoccer-Sim.
@@ -157,6 +157,74 @@ class PrivateAccountDataService {
         }
 
         return true;
+    }
+
+    /**
+     * Pays the active human manager after a completed competitive club match.
+     * The salary is debited from the club account, recorded in the club account
+     * statement and credited to the manager's persistent private account.
+     *
+     * @return int Paid salary or 0 when the club has no active human manager.
+     */
+    public static function payManagerSalaryForMatch(WebSoccer $websoccer, DbConnection $db, $teamId) {
+        self::ensureSchema($websoccer, $db);
+
+        $teamId = (int) $teamId;
+        if ($teamId < 1) {
+            return 0;
+        }
+
+        $prefix = $websoccer->getConfig('db_prefix');
+        $teamTable = $prefix . '_verein';
+        $userTable = $prefix . '_user';
+
+        $result = $db->querySelect(
+            'T.user_id, T.interimmanager, U.status AS user_status, U.manager_salary_per_match',
+            $teamTable . ' AS T INNER JOIN ' . $userTable . ' AS U ON U.id = T.user_id',
+            "T.id = %d AND T.status = '1' AND T.user_id > 0",
+            $teamId,
+            1
+        );
+        $manager = $result->fetch_array();
+        $result->free();
+
+        if (!$manager
+                || $manager['interimmanager'] == '1'
+                || $manager['user_status'] != '1') {
+            return 0;
+        }
+
+        $userId = (int) $manager['user_id'];
+        $salary = max(0, (int) $manager['manager_salary_per_match']);
+        if ($userId < 1 || $salary < 1) {
+            return 0;
+        }
+
+        $db->executeQuery('START TRANSACTION');
+
+        try {
+            BankAccountDataService::debitAmount(
+                $websoccer,
+                $db,
+                $teamId,
+                $salary,
+                'managerprofile_account_salary_subject',
+                'managerprofile_account_sender'
+            );
+
+            $db->executeQuery(
+                'UPDATE ' . $userTable
+                . ' SET konto = konto + ' . $salary
+                . ' WHERE id = ' . $userId
+            );
+
+            $db->executeQuery('COMMIT');
+        } catch (Exception $e) {
+            $db->executeQuery('ROLLBACK');
+            throw $e;
+        }
+
+        return $salary;
     }
 
     private static function getTeamForUser(WebSoccer $websoccer, DbConnection $db, $teamId, $userId) {

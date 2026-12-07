@@ -18,6 +18,8 @@
   License along with OpenWebSoccer-Sim.  
   If not, see <http://www.gnu.org/licenses/>.
 
+  CM23 Task 1108 | 11.10.2026 | knock-out cup: admin must pick a winner if the tie is level
+
 ******************************************************/
 
 echo "<h1>".  $i18n->getMessage("match_manage_complete") . "</h1>";
@@ -38,6 +40,15 @@ if ($match["match_simulated"]) {
 	throw new Exception($i18n->getMessage("match_manage_complete_alreadysimulated"));
 }
 
+// CM23 Task 1108: knock-out cup match? (cup match outside a group)
+$cupMessage = function($key, $default) use ($i18n) {
+	return $i18n->hasMessage($key) ? $i18n->getMessage($key) : $default;
+};
+$result = $db->querySelect("spieltyp, pokalname, pokalrunde, pokalgruppe", $website->getConfig("db_prefix") . "_spiel", "id = %d", $matchId);
+$cupInfo = $result->fetch_array();
+$result->free();
+$isKnockoutCupMatch = $cupInfo && $cupInfo["spieltyp"] == "Pokalspiel" && strlen((string) $cupInfo["pokalname"]) && !strlen((string) $cupInfo["pokalgruppe"]);
+
 // ******** action: complete
 if ($action == "complete") {
 	if ($admin["r_demo"]) {
@@ -55,6 +66,31 @@ if ($action == "complete") {
 			array($matchId, $match["match_guest_id"]));
 	$guestStat = $result->fetch_array();
 	$result->free();
+
+	// CM23 Task 1108: decide the knock-out tie BEFORE anything is written
+	$adminCupWinner = 0;
+	$adminCupLoser = 0;
+	if ($isKnockoutCupMatch) {
+		$knockout = SimulationCupMatchHelper::determineKnockoutResult($website, $db,
+				(int) $match["match_home_id"], (int) $match["match_guest_id"],
+				(int) $homeStat["goals"], (int) $guestStat["goals"],
+				$cupInfo["pokalname"], $cupInfo["pokalrunde"]);
+
+		if ($knockout["status"] === "undecided") {
+			$requestedWinner = isset($_REQUEST["cupwinner"]) ? (int) $_REQUEST["cupwinner"] : 0;
+			if ($requestedWinner == (int) $match["match_home_id"]) {
+				$adminCupWinner = (int) $match["match_home_id"];
+				$adminCupLoser = (int) $match["match_guest_id"];
+			} elseif ($requestedWinner == (int) $match["match_guest_id"]) {
+				$adminCupWinner = (int) $match["match_guest_id"];
+				$adminCupLoser = (int) $match["match_home_id"];
+			} else {
+				throw new Exception($cupMessage("match_manage_complete_cupwinner_required",
+						"Das K.-o.-Spiel endet " . (int) $homeStat["goals"] . ":" . (int) $guestStat["goals"]
+						. " und ist damit nicht entschieden. Bitte wählen, wer weiterkommt. Das Spiel wurde nicht beendet."));
+			}
+		}
+	}
 	
 	$db->queryUpdate(array(
 			"minutes" => $homeStat["minutes"],
@@ -129,6 +165,12 @@ if ($action == "complete") {
 	
 	if ($matchinfo["type"] == "Pokalspiel") {
 		SimulationCupMatchHelper::checkIfExtensionIsRequired($website, $db, $matchModel);
+
+		// CM23 Task 1108: level tie -> the winner chosen by the admin advances
+		if ($adminCupWinner) {
+			SimulationCupMatchHelper::createNextRoundMatchAndPayAwards($website, $db,
+					$adminCupWinner, $adminCupLoser, $cupInfo["pokalname"], $cupInfo["pokalrunde"], (int) $matchId);
+		}
 	}
 	
 	// complete match
@@ -150,6 +192,23 @@ echo "<input type=\"hidden\" name=\"action\" value=\"complete\"/>";
 echo "<input type=\"hidden\" name=\"match\" value=\"$matchId\"/>";
 echo FormBuilder::createFormGroup($i18n, "computetickets", array("type" => "boolean",
 		"value" => "1"), "1", "match_manage_complete_");
+
+// CM23 Task 1108: winner selection for knock-out cup matches
+if ($isKnockoutCupMatch) {
+	$selectedWinner = isset($_REQUEST["cupwinner"]) ? (int) $_REQUEST["cupwinner"] : 0;
+	echo "<div class=\"control-group\">";
+	echo "<label class=\"control-label\" for=\"cupwinner\">" . escapeOutput($cupMessage("match_manage_complete_cupwinner", "Bei Gleichstand weiter")) . "</label>";
+	echo "<div class=\"controls\"><select name=\"cupwinner\" id=\"cupwinner\">";
+	echo "<option value=\"0\">" . escapeOutput($cupMessage("match_manage_complete_cupwinner_none", "– bitte wählen, falls unentschieden –")) . "</option>";
+	foreach (array("match_home_id" => "match_home_name", "match_guest_id" => "match_guest_name") as $idKey => $nameKey) {
+		$selected = ($selectedWinner == (int) $match[$idKey]) ? " selected" : "";
+		echo "<option value=\"" . (int) $match[$idKey] . "\"" . $selected . ">" . escapeOutput($match[$nameKey]) . "</option>";
+	}
+	echo "</select>";
+	echo "<span class=\"help-inline\">" . escapeOutput($cupMessage("match_manage_complete_cupwinner_help",
+			"Nur nötig, wenn das K.-o.-Spiel (bzw. Hin- und Rückspiel zusammen) unentschieden endet. Sonst wird die Auswahl ignoriert.")) . "</span>";
+	echo "</div></div>";
+}
 echo "<div class=\"form-actions\">";
 echo "<button type=\"submit\" class=\"btn btn-primary\">". $i18n->getMessage("match_manage_complete_button") . "</button>";
 echo "</div></form>";

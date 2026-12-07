@@ -154,12 +154,12 @@ class Simulator {
     					// home team won
     					if ($match->homeTeam->getGoals() > $match->guestTeam->getGoals()) {
     						SimulationCupMatchHelper::createNextRoundMatchAndPayAwards($this->_websoccer, $this->_db, 
-    							$match->homeTeam->id, $match->guestTeam->id, $match->cupName, $match->cupRoundName);
+    							$match->homeTeam->id, $match->guestTeam->id, $match->cupName, $match->cupRoundName, $match->id); // CM23 Task 1103: match id for idempotent cup progression
     						
     					// guest team won
     					} else {
     						SimulationCupMatchHelper::createNextRoundMatchAndPayAwards($this->_websoccer, $this->_db,
-    							$match->guestTeam->id, $match->homeTeam->id, $match->cupName, $match->cupRoundName);
+    							$match->guestTeam->id, $match->homeTeam->id, $match->cupName, $match->cupRoundName, $match->id); // CM23 Task 1103: match id for idempotent cup progression
     					}
     				}
     				
@@ -179,12 +179,60 @@ class Simulator {
     }
     
     /**
+     * CM23 Task 1205: scope of the completion lock ('match' = cm23_spiel). Null = no lock (e.g. youth matches,
+     * whose ids overlap with cm23_spiel ids).
+     */
+    private $_completionScope = null;
+
+    public function setCompletionScope($scope) {
+    	$this->_completionScope = $scope;
+    }
+
+    /**
+     * Returns TRUE if this request may run the completion of the match (first time), FALSE if it ran before.
+     * If the lock table cannot be used, the completion runs as before (never blocks the simulation).
+     */
+    private function claimMatchCompletion($match) {
+    	if ($this->_completionScope === null || (int) $match->id <= 0) {
+    		return TRUE;
+    	}
+    	$table = $this->_websoccer->getConfig('db_prefix') . '_match_completion';
+    	try {
+    		if (!self::$_completionTableChecked) {
+    			$this->_db->executeQuery("CREATE TABLE IF NOT EXISTS " . $table . " (
+    				match_id INT(10) NOT NULL,
+    				scope VARCHAR(16) NOT NULL,
+    				completed_at INT(11) NOT NULL,
+    				PRIMARY KEY (match_id, scope)
+    			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    			self::$_completionTableChecked = TRUE;
+    		}
+    		$this->_db->executeQuery("INSERT IGNORE INTO " . $table . " (match_id, scope, completed_at) VALUES ("
+    			. (int) $match->id . ", '" . $this->_db->connection->real_escape_string($this->_completionScope) . "', "
+    			. (int) $this->_websoccer->getNowAsTimestamp() . ")");
+    		return ((int) $this->_db->connection->affected_rows === 1);
+    	} catch (Exception $e) {
+    		return TRUE;
+    	}
+    }
+
+    private static $_completionTableChecked = FALSE;
+
+    /**
      * called when match is considered as completed.
      * 
      * @param SimulationMatch $match
      */
     private function completeMatch($match) {
     	$match->isCompleted = TRUE;
+
+    	// CM23 Task 1205: Abschluss-Buchungen (Gehalt, Sponsor, Zuschauer, Plugins) nur einmal pro Spiel.
+    	// Bricht ein Lauf nach den Buchungen, aber vor berechnet = 1 ab, simuliert der naechste Lauf
+    	// das Spielende erneut. Ohne diese Sperre wurde dann doppelt oder dreifach gebucht.
+    	if (!$this->claimMatchCompletion($match)) {
+    		echo "m_id: " . $match->id . " completion already processed - bookings skipped\n";
+    		return;
+    	}
     	 
     	foreach ($this->_observers as $observer) {
     		$observer->onMatchCompleted($match);

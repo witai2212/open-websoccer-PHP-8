@@ -292,7 +292,7 @@
             template="youth_team"
             model="MyYouthTeamModel"
             navitem="true"
-            navweight="3"
+            navweight="5"
             role="user"
             navitemOnlyForConfigEnabled="youth_enabled">
             

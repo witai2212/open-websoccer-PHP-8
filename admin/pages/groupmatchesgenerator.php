@@ -1,6 +1,8 @@
 <?php
 /******************************************************
 
+  CM23 Task 1107 | 11.10.2026 | pre-check before delete, full cleanup of old cup state
+
 This file is part of OpenWebSoccer-Sim.
 
 OpenWebSoccer-Sim is free software: you can redistribute it
@@ -424,6 +426,19 @@ elseif ($show === "generate") {
     }
 
     /*
+     * CM23 Task 1107: check the qualified teams BEFORE anything is deleted
+     * (before, a failing group step left the cup without matches).
+     */
+    $preCheckTeams = UefaDataService::getUefaTeamsByCupId($website, $db, $cupId);
+    if (!is_array($preCheckTeams) || empty($preCheckTeams)) {
+        throw new Exception("No UEFA temp teams found for cup: " . $cupName);
+    }
+    if (count($preCheckTeams) > UefaDataService::getEuropeanCupCapacity()) {
+        throw new Exception(count($preCheckTeams) . " UEFA temp teams for " . UefaDataService::getEuropeanCupCapacity()
+            . " group places (" . $cupName . "). Nothing was deleted.");
+    }
+
+    /*
      * ------------------------------------------------------------
      * STEP 1:
      * Store the winner of the last played final.
@@ -461,6 +476,9 @@ elseif ($show === "generate") {
         $db,
         $roundId
     );
+
+    // CM23 Task 1107: also remove waiting teams, groups of all rounds and the progression log of this cup
+    SeasonRolloverCupService::clearCupRuntimeState($website, $db, $cupName);
 
     /*
      * ------------------------------------------------------------

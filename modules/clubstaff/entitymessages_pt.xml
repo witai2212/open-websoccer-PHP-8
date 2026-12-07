@@ -19,4 +19,6 @@
     <message id="entity_clubstaff_active">Ativo</message>
     <message id="entity_clubstaff_active_help">Os clubes só podem contratar membros da equipa técnica ativos.</message>
 
+    <message id="entity_clubstaff_shady">Duvidoso</message>
+    <message id="entity_clubstaff_shady_help">Nos consultores financeiros, permite o acesso à conta privada do treinador. Ignorado nas outras funções.</message>
 </messages>

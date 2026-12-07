@@ -44,4 +44,17 @@
 	<message id="stadiumfacility_pitchheating_desc">Assure de meilleures conditions de terrain, une affluence plus stable et des conséquences de blessures réduites.</message>
 	<message id="stadiumfacility_scoutingoffice_name">Bureau de recrutement</message>
 	<message id="stadiumfacility_scoutingoffice_desc">Améliore le recrutement des jeunes et la qualité des nouvelles propositions des recruteurs.</message>
+    <message id="stadiumenvironment_action">Action</message>
+    <message id="stadiumenvironment_effect_summary">Effets actifs</message>
+    <message id="stadiumenvironment_effect_summary_hint">Seuls les bâtiments terminés et actifs sont pris en compte. Pour les bâtiments évolutifs, le niveau supérieur terminé remplace les effets du bâtiment prérequis.</message>
+    <message id="stadiumenvironment_ground">Terrain du stade</message>
+    <message id="stadiumenvironment_ground_empty">Aucun bâtiment n'a encore été construit sur le terrain du stade.</message>
+    <message id="stadiumenvironment_ground_hint">Bâtiments terminés et chantiers en cours en un coup d'œil.</message>
+    <message id="stadiumenvironment_ground_placeholder">Pas encore d'image du bâtiment.</message>
+    <message id="stadiumenvironment_status">Statut</message>
+    <message id="stadiumenvironment_status_active">Actif</message>
+    <message id="stadiumenvironment_status_buildable">Constructible</message>
+    <message id="stadiumenvironment_status_construction">En construction</message>
+    <message id="stadiumenvironment_status_locked">Verrouillé</message>
+    <message id="stadiumenvironment_status_replaced">Remplacé</message>
 </messages>

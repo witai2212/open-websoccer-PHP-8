@@ -23,4 +23,36 @@
 	
 	<message id="uefatempgenerator_navlabel">Generate UEFA temporary table</message>
     
+    <message id="cups_eliminated">eliminated</message>
+    <message id="cups_current_phase">Current view</message>
+    <message id="cups_fixtures">Fixtures</message>
+    <message id="cups_grouptable_draws">Draws</message>
+    <message id="cups_grouptable_goaldiff">Diff.</message>
+    <message id="cups_grouptable_goals">Goals</message>
+    <message id="cups_grouptable_goalsreceived">Goals conceded</message>
+    <message id="cups_grouptable_losses">Losses</message>
+    <message id="cups_grouptable_matches">P</message>
+    <message id="cups_grouptable_points">Points</message>
+    <message id="cups_grouptable_team">Club</message>
+    <message id="cups_grouptable_wins">Wins</message>
+    <message id="cups_intro">All rounds, results and upcoming matches of the national cup at a glance.</message>
+    <message id="cups_latest_results">Latest results</message>
+    <message id="cups_matches_played">Matches played</message>
+    <message id="cups_my_club">My club</message>
+    <message id="cups_my_group">Group</message>
+    <message id="cups_my_last_match">Last match</message>
+    <message id="cups_my_next_match">Next match</message>
+    <message id="cups_next_matches">Upcoming matches</message>
+    <message id="cups_no_cup_found">The selected national cup was not found.</message>
+    <message id="cups_no_group_table">There is no table for this group yet.</message>
+    <message id="cups_not_participating">not participating</message>
+    <message id="cups_participants">Participants</message>
+    <message id="cups_prize_winner">Winner's prize</message>
+    <message id="cups_rounds">Rounds</message>
+    <message id="cups_rounds_subtitle">incl. group stage</message>
+    <message id="cups_standings">Table</message>
+    <message id="cups_still_in_competition">still in the competition</message>
+    <message id="cups_teams">Clubs</message>
+    <message id="cups_winner">Title holder</message>
+    <message id="cups_winner_open">still open</message>
 </messages>

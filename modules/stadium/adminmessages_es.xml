@@ -60,4 +60,9 @@
 	
 	<message id="settings_label_stadium_vipquality_effect">Efecto del estado de los palcos VIP</message>
 	<message id="settings_label_stadium_vipquality_effect_help">Puntos porcentuales de espectadores menos que acuden a los partidos en casa por cada nivel que falta.</message>
+    <message id="settings_label_stadium_naming_offer_count">Número de ofertas de derechos de nombre</message>
+    <message id="settings_label_stadium_naming_min_payout">Pago mínimo por derechos de nombre</message>
+    <message id="settings_label_stadium_naming_base_factor_percent">Derechos de nombre: factor base (%)</message>
+    <message id="settings_label_stadium_naming_capacity_bonus_per_seat">Derechos de nombre: bonificación por asiento</message>
+    <message id="settings_label_stadium_naming_fan_mood_max_bonus_percent">Derechos de nombre: bonificación máx. por ánimo de la afición (%)</message>
 </messages>

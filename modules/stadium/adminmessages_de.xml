@@ -60,4 +60,9 @@
 	
 	<message id="settings_label_stadium_vipquality_effect">Auswirkung Zustand VIP Logen</message>
 	<message id="settings_label_stadium_vipquality_effect_help">Wieviel Prozentpunkte weniger Zuschauer pro fehlender Stufe zu Heimspielen kommen.</message>
+    <message id="settings_label_stadium_naming_offer_count">Anzahl Namensrechte-Angebote</message>
+    <message id="settings_label_stadium_naming_min_payout">Mindestzahlung Namensrechte</message>
+    <message id="settings_label_stadium_naming_base_factor_percent">Namensrechte: Basisfaktor (%)</message>
+    <message id="settings_label_stadium_naming_capacity_bonus_per_seat">Namensrechte: Bonus pro Platz</message>
+    <message id="settings_label_stadium_naming_fan_mood_max_bonus_percent">Namensrechte: max. Fanstimmungs-Bonus (%)</message>
 </messages>

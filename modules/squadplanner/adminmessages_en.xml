@@ -102,4 +102,9 @@
     <message id="playertable_head_name">Name</message>
     <message id="playertable_head_position">Position</message>
 
+    <message id="settings_label_squadplanner_enabled">Enable squad planner</message>
+    <message id="settings_label_squadplanner_contract_risk_matches">Contract risk from remaining matches</message>
+    <message id="settings_label_squadplanner_auto_sell_limit">Automatic sales limit</message>
+    <message id="settings_label_squadplanner_auto_loan_limit">Automatic loans limit</message>
+    <message id="settings_label_squadplanner_auto_youth_limit">Automatic youth promotions limit</message>
 </messages>

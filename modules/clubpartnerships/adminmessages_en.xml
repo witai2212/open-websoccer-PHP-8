@@ -31,4 +31,13 @@
   <message id="settings_label_club_partnership_cpu_offer_chance">Chance of a CPU partner offer</message>
   <message id="settings_label_club_partnership_cpu_offer_chance_help">Percentage chance per processed matchday and active mixed partnership.</message>
 
+    <message id="clubpartnerships_parent">Parent club</message>
+    <message id="clubpartnerships_partner">Partner club</message>
+    <message id="clubpartnerships_status">Status</message>
+    <message id="clubpartnerships_effects">Effects</message>
+    <message id="settings_label_club_partnerships_enabled">Enable club partnerships</message>
+    <message id="settings_label_club_partnership_score_gap">Minimum club score gap</message>
+    <message id="settings_label_club_partnership_development_bonus_percent">Development bonus (%)</message>
+    <message id="settings_label_club_partnership_shared_scouting_bonus">Shared scouting bonus</message>
+    <message id="settings_label_club_partnership_first_option_days">First option period (days)</message>
 </messages>

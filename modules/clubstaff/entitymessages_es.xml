@@ -19,4 +19,6 @@
     <message id="entity_clubstaff_active">Activo</message>
     <message id="entity_clubstaff_active_help">Los clubes solo pueden contratar a miembros del personal activos.</message>
 
+    <message id="entity_clubstaff_shady">Turbio</message>
+    <message id="entity_clubstaff_shady_help">En los asesores financieros, permite acceder a la cuenta privada del mánager. Se ignora en otros puestos.</message>
 </messages>

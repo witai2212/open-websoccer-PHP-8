@@ -47,4 +47,5 @@
     <message id="concacafchampionscup_grouptable_goals">Goals</message>
     <message id="concacafchampionscup_grouptable_goalsreceived">Goals conceded</message>
     <message id="concacafchampionscup_grouptable_goaldiff">GD</message>
+    <message id="concacafchampionscup_eliminated">eliminated</message>
 </messages>

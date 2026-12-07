@@ -44,4 +44,17 @@
 	<message id="stadiumfacility_pitchheating_desc">Provides better pitch conditions, more stable attendance and fewer injury consequences.</message>
 	<message id="stadiumfacility_scoutingoffice_name">Scouting office</message>
 	<message id="stadiumfacility_scoutingoffice_desc">Improves youth scouting and the quality of new scouting proposals.</message>
+    <message id="stadiumenvironment_action">Action</message>
+    <message id="stadiumenvironment_effect_summary">Active effects</message>
+    <message id="stadiumenvironment_effect_summary_hint">Only completed, active buildings are taken into account. For upgrade buildings, the completed higher level replaces the ongoing effects of the required predecessor building.</message>
+    <message id="stadiumenvironment_ground">Stadium grounds</message>
+    <message id="stadiumenvironment_ground_empty">No buildings have been constructed on the stadium grounds yet.</message>
+    <message id="stadiumenvironment_ground_hint">Completed buildings and current construction sites at a glance.</message>
+    <message id="stadiumenvironment_ground_placeholder">No building image available yet.</message>
+    <message id="stadiumenvironment_status">Status</message>
+    <message id="stadiumenvironment_status_active">Active</message>
+    <message id="stadiumenvironment_status_buildable">Buildable</message>
+    <message id="stadiumenvironment_status_construction">Under construction</message>
+    <message id="stadiumenvironment_status_locked">Locked</message>
+    <message id="stadiumenvironment_status_replaced">Replaced</message>
 </messages>

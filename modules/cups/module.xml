@@ -70,7 +70,7 @@
             id="cups"
             template="cups"
             navitem="true"
-            navweight="4"
+            navweight="9"
             model="CupsModel"
             role="user">
         </page>

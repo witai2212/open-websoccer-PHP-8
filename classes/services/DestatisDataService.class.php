@@ -1,4 +1,5 @@
 <?php
+// CM23 | 2026-09-09 | Revision 4 | Resolve cup titles after old cup rounds have been replaced.
 /******************************************************
 
 This file is part of OpenWebSoccer-Sim.
@@ -686,24 +687,58 @@ class DestatisDataService {
         $awardColumn = '0 AS manager_awards';
 
         if (self::_tableExists($websoccer, $db, 'manager_mission')) {
-            $missionJoin = " LEFT JOIN " . $prefix . "_manager_mission AS M ON M.user_id = U.id AND M.status = 'completed'";
-            $missionColumn = 'COUNT(DISTINCT M.id) AS completed_missions';
+            $missionJoin = " LEFT JOIN (
+                                SELECT user_id, COUNT(*) AS completed_missions
+                                FROM " . $prefix . "_manager_mission
+                                WHERE status = 'completed'
+                                GROUP BY user_id
+                            ) AS M ON M.user_id = U.id";
+            $missionColumn = 'COALESCE(M.completed_missions, 0) AS completed_missions';
         }
         if (self::_tableExists($websoccer, $db, 'manager_career_history')) {
-            $careerJoin = " LEFT JOIN " . $prefix . "_manager_career_history AS H ON H.user_id = U.id";
-            $careerColumn = 'COUNT(DISTINCT H.id) AS club_changes';
+            $careerJoin = " LEFT JOIN (
+                                SELECT user_id, COUNT(*) AS club_changes
+                                FROM " . $prefix . "_manager_career_history
+                                GROUP BY user_id
+                            ) AS H ON H.user_id = U.id";
+            $careerColumn = 'COALESCE(H.club_changes, 0) AS club_changes';
         }
         if (self::_tableExists($websoccer, $db, 'achievement')) {
-            $achievementJoin = " LEFT JOIN " . $prefix . "_achievement AS A ON A.user_id = U.id";
-            $achievementColumns = "COUNT(DISTINCT A.id) AS achievements, COUNT(DISTINCT CASE WHEN A.rank = 1 THEN A.id END) AS titles";
+            $achievementJoin = " LEFT JOIN (
+                                     SELECT
+                                         AH.user_id,
+                                         COUNT(DISTINCT AH.id) AS achievements,
+                                         COUNT(DISTINCT CASE
+                                             WHEN AH.season_id IS NOT NULL AND AH.season_id > 0 AND AH.rank = 1
+                                                 THEN AH.season_id
+                                             ELSE NULL
+                                         END)
+                                         + COUNT(DISTINCT CASE
+                                             WHEN AH.cup_round_id IS NOT NULL AND AH.cup_round_id > 0
+                                                 THEN CUP.id
+                                             ELSE NULL
+                                         END) AS titles
+                                     FROM " . $prefix . "_achievement AS AH
+                                     LEFT JOIN " . $prefix . "_cup AS CUP ON CUP.winner_id = AH.team_id
+                                     GROUP BY AH.user_id
+                                 ) AS A ON A.user_id = U.id";
+            $achievementColumns = 'COALESCE(A.achievements, 0) AS achievements, COALESCE(A.titles, 0) AS titles';
         }
         if (self::_tableExists($websoccer, $db, 'badge_user')) {
-            $badgeJoin = " LEFT JOIN " . $prefix . "_badge_user AS BU ON BU.user_id = U.id";
-            $badgeColumn = 'COUNT(DISTINCT BU.id) AS badges';
+            $badgeJoin = " LEFT JOIN (
+                               SELECT user_id, COUNT(*) AS badges
+                               FROM " . $prefix . "_badge_user
+                               GROUP BY user_id
+                           ) AS BU ON BU.user_id = U.id";
+            $badgeColumn = 'COALESCE(BU.badges, 0) AS badges';
         }
         if (self::_tableExists($websoccer, $db, 'manager_award')) {
-            $awardJoin = " LEFT JOIN " . $prefix . "_manager_award AS MA ON MA.user_id = U.id";
-            $awardColumn = 'COUNT(DISTINCT MA.id) AS manager_awards';
+            $awardJoin = " LEFT JOIN (
+                               SELECT user_id, COUNT(*) AS manager_awards
+                               FROM " . $prefix . "_manager_award
+                               GROUP BY user_id
+                           ) AS MA ON MA.user_id = U.id";
+            $awardColumn = 'COALESCE(MA.manager_awards, 0) AS manager_awards';
         }
 
         $sqlStr = "SELECT

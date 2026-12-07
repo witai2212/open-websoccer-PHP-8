@@ -1,4 +1,9 @@
 <?php
+// CM23 | 2026-09-06 | Revision 1 | Task 1011 follow-up
+// CM23 | 2026-10-11 | Revision 2 | Task 1102: cron only (security token), run lock instead of session gating
+//
+// Cron URL: .../webservices/reload_content.php?sectoken=<webjobexecution_key>&session=1
+
 define('BASE_FOLDER', __DIR__ .'/..');
 include(BASE_FOLDER . '/admin/config/global.inc.php');
 include(BASE_FOLDER . '/generated/config.inc.php');
@@ -7,13 +12,30 @@ if (!defined('JOBS_CONFIG_FILE')) {
     define('JOBS_CONFIG_FILE', BASE_FOLDER . '/admin/config/jobs.xml');
 }
 
-if($conf["offline"]=="online") {
+if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
+
+    // CM23 Task 1102: only the external cron job may run this script (same key as executeJob.php)
+    $expectedToken = isset($conf["webjobexecution_key"]) ? (string) $conf["webjobexecution_key"] : '';
+    $givenToken = isset($_GET['sectoken']) ? (string) $_GET['sectoken'] : '';
+    if ($expectedToken === '' || !hash_equals($expectedToken, $givenToken)) {
+        echo "Invalid or missing security token\n";
+        exit;
+    }
 
     $sec = 5000;
-    $session_id = isset($_GET['session']) && !empty($_GET['session']) ? $_GET['session'] : null;
-    
-    if (!$session_id) {
-        echo "No session id defined\n";
+    // CM23 Task 1102: numeric session id only (was written unescaped into SQL), default 1
+    $session_id = (isset($_GET['session']) && ctype_digit((string) $_GET['session']) && (int) $_GET['session'] > 0)
+        ? (int) $_GET['session']
+        : 1;
+
+    // CM23 Task 1102: one run at a time. MySQL releases the lock automatically when the
+    // request ends or dies, so it can never stay stuck (unlike the old session marker).
+    $reloadLockName = $db->connection->real_escape_string($website->getConfig('db_prefix') . '_reload_content');
+    $reloadLockResult = $db->executeQuery("SELECT GET_LOCK('" . $reloadLockName . "', 0) AS acquired");
+    $reloadLockRow = $reloadLockResult->fetch_assoc();
+    $reloadLockResult->free();
+    if (!$reloadLockRow || (int) $reloadLockRow['acquired'] !== 1) {
+        echo date('H:i:s') . " Another reload run is still active - skipped.\n";
         exit;
     }
     
@@ -98,24 +120,20 @@ if($conf["offline"]=="online") {
     echo date('H:i:s') . "\n";
     echo "Session: $session_id | Active Session: $active_session_id | M's: $openMatches\n";
     
+    // CM23 Task 1102: no more blocking by another session id - the run lock above prevents parallel runs.
+    // A marker of another session only means that run was aborted; it is simply taken over.
     if ($active_session_id >= 1 && $active_session_id != $session_id) {
-        
-        echo "other session active\n";
-        
-    } else {
+        echo "note: run of session " . (int) $active_session_id . " did not finish - taking over\n";
+    }
+
+    {
         
         // compute matches
         if ($openMatches > 0) {
             
-            if ($active_session_bool == 0 || $active_session_id == $session_id) {
-                
-                echo "Executing m simulation...\n";
-                updateConfigTimestamp($website, $db, 'match_simulation', '1', $session_id);
-                MatchSimulationExecutor::simulateOpenMatches($website, $db);
-                
-            } else {
-                echo $active_session_id ." - ". $session_id ." - Other session already simulating\n";
-            }
+            echo "Executing m simulation...\n";
+            updateConfigTimestamp($website, $db, 'match_simulation', '1', $session_id);
+            MatchSimulationExecutor::simulateOpenMatches($website, $db);
             
         // compute youth matches
         } elseif ($openYouthMatches > 0) {
@@ -153,8 +171,39 @@ if($conf["offline"]=="online") {
                 TransfermarketDataService::executeOpenTransfers($website, $db);
             });
             
+            // CM23 Task 1117b: Freundschaftsspiele (abgelaufene Gesuche, Kollisionen, CPU-Annahme/-Gesuche)
+            executeSafeOperation('[FriendlyMatchDataService] Processing friendly matches...', function() use ($website, $db) {
+                if (class_exists('FriendlyMatchDataService')) {
+                    $friendly = FriendlyMatchDataService::processScheduled($website, $db);
+                    echo "[Friendly] cancelled: " . (int) $friendly['cancelled'] . ", cpu accepted: " . (int) $friendly['cpu_accepted']
+                        . ", cpu created: " . (int) $friendly['cpu_created'] . "\n";
+                }
+            });
+
+            // CM23 Task 1117: Vorvertragsangebote entscheiden (Bedenkzeit = Spiele des aktuellen Vereins,
+            // spaetestens bevor der Vertrag auslaeuft). War bisher nur im inaktiven ExecuteTransfersJob.
+            executeSafeOperation('[PlayerPrecontractDataService] Processing pre-contract decisions...', function() use ($website, $db) {
+                echo "[Precontract] decided players: " . (int) PlayerPrecontractDataService::processOpenOffers($website, $db) . "\n";
+            });
+
+            // CM23 Task 1202: angenommene Vorvertraege vollziehen, sobald der Vertrag beim alten Verein
+            // abgelaufen ist (vertrag_spiele = 0). Vorher nur beim Saisonwechsel -> Spieler blieben mit 0 Spielen haengen.
+            executeSafeOperation('[PlayerPrecontractDataService] Executing pre-contract transfers (expired contracts)...', function() use ($website, $db) {
+                echo "[Precontract] transfers executed: " . (int) PlayerPrecontractDataService::executeAcceptedTransfers($website, $db, true) . "\n";
+            });
+            
             executeSafeOperation('[ComputerTransfersDataService] Executing computer transfers and loans...', function() use ($website, $db) {
                 ComputerTransfersDataService::executeComputerBids($website, $db, false);
+            });
+
+            // CM23 2026-10-12: Transfer-Ergebnis (Einsatz, Note, Marktwert vs. Preis). Begrenzt sich selbst:
+            // je Lauf max. transfer_outcome_batch Transfers, offene werden hoechstens einmal pro Tag neu bewertet.
+            executeSafeOperation('[TransferOutcomeDataService] Evaluating transfer outcomes...', function() use ($website, $db) {
+                if (class_exists('TransferOutcomeDataService')) {
+                    $outcome = TransferOutcomeDataService::process($website, $db);
+                    echo "[TransferOutcome] created: " . (int) $outcome['created'] . ", evaluated: " . (int) $outcome['evaluated']
+                        . ", finalized: " . (int) $outcome['finalized'] . "\n";
+                }
             });
             
             // Loan reports/development are processed during match simulation,
@@ -196,10 +245,6 @@ if($conf["offline"]=="online") {
                 echo "[ManagerCareerJob] sack checks: " . getTrainingResultValue($careerResult, 'sack_checks') . "\n";
                 echo "[ManagerCareerJob] sacked managers: " . getTrainingResultValue($careerResult, 'sacked') . "\n";
                 echo "[ManagerCareerJob] awards created: " . getTrainingResultValue($careerResult, 'awards_created') . "\n";
-            });
-            
-            executeSafeOperation('[CorrectPlayerValuesJob] Correcting player values and updating market values...', function() use ($website, $db, $i18n) {
-                executeConfiguredJobOnce($website, $db, $i18n, 'correctplayers', 'CorrectPlayerValuesJob');
             });
             
             executeSafeOperation('[UpdateStatisticsJob] Updating league statistics...', function() use ($website, $db, $i18n) {

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../module.dtd">
+<module version="1.0.0">
+
+  <dependencies>
+    <dependency module="users" version="1.0.0" />
+    <dependency module="matches" version="1.0.0" />
+    <dependency module="clubs" version="1.0.0" />
+  </dependencies>
+
+  <settings>
+    <setting id="friendly_enabled" category="game" type="boolean" default="1" />
+    <setting id="friendly_max_per_week" category="game" type="number" default="1" />
+    <setting id="friendly_max_open_requests" category="game" type="number" default="2" />
+    <setting id="friendly_max_futuredays" category="game" type="number" default="14" />
+    <setting id="friendly_weekdays" category="game" type="text" default="3,4" />
+    <setting id="friendly_kickoff_time" category="game" type="text" default="15:00" />
+    <setting id="friendly_accept_hours_in_advance" category="game" type="number" default="2" />
+    <setting id="friendly_income_share_percent" category="game" type="number" default="50" />
+    <setting id="friendly_cpu_accept" category="game" type="boolean" default="1" />
+    <setting id="friendly_cpu_accept_chance" category="game" type="number" default="35" />
+    <setting id="friendly_cpu_create_requests" category="game" type="boolean" default="1" />
+    <setting id="friendly_cpu_create_chance" category="game" type="number" default="10" />
+    <setting id="friendly_cpu_max_open_requests" category="game" type="number" default="8" />
+    <setting id="friendly_cpu_vs_cpu" category="game" type="boolean" default="0" />
+    <setting id="friendly_satisfaction_bonus" category="game" type="number" default="3" />
+    <setting id="friendly_satisfaction_max_season_matches" category="game" type="number" default="5" />
+  </settings>
+
+  <pages>
+    <page
+      id="friendly-matchrequests"
+      template="friendly_matchrequests"
+      model="FriendlyMatchRequestsModel"
+      parentItem="myteam"
+      navitem="true"
+      navweight="8"
+      role="user">
+      <page
+        id="friendly-matchrequests-create"
+        template="friendly_matchrequests_create"
+        model="FriendlyMatchRequestsCreateModel"
+        role="user" />
+    </page>
+  </pages>
+
+  <actions>
+    <action id="create-friendly-match-request" controller="CreateFriendlyMatchRequestController" role="user" log="true">
+      <param id="matchdate" type="number" required="true" />
+    </action>
+    <action id="cancel-friendly-match-request" controller="CancelFriendlyMatchRequestController" role="user">
+      <param id="id" type="number" required="true" />
+    </action>
+    <action id="accept-friendly-match-request" controller="AcceptFriendlyMatchRequestController" role="user" log="true">
+      <param id="id" type="number" required="true" />
+    </action>
+  </actions>
+
+</module>

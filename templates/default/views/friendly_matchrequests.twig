@@ -1,0 +1,63 @@
+{% extends "base.twig" %}
+{% import "macros/paginator.twig" as pagination %}
+{% import "macros/messagebox.twig" as messagebox %}
+
+{% block page_title %}
+{{ i18n.getMessage("friendly-matchrequests_navlabel") }}
+{% endblock %}
+
+{% block page_content %}
+<p>
+	<a href="{{ env.getInternalUrl("friendly-matchrequests-create") }}" class="btn btn-primary"><i class="icon-bullhorn icon-white"></i> {{ i18n.getMessage("friendly_createnew") }}</a>
+	<a href="{{ env.getInternalUrl("myschedule") }}" class="btn"><i class="icon-calendar"></i> {{ i18n.getMessage("myschedule_navlabel") }}</a>
+</p>
+
+<p class="muted"><i class="icon-info-sign"></i> {{ i18n.getMessage("friendly_rules_info", max_per_week, guest_share) }}</p>
+
+{% if requests|length == 0 %}
+	{{ messagebox.box(i18n.getMessage("friendly_none_available"), "", "info") }}
+{% else %}
+	<table class="table table-striped">
+		<thead>
+			<tr>
+				<th>{{ i18n.getMessage("entity_match_datum") }}</th>
+				<th>{{ i18n.getMessage("entity_club") }}</th>
+				<th>{{ i18n.getMessage("friendly_strength") }}</th>
+				<th>{{ i18n.getMessage("entity_users") }}</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+		{% for request in requests %}
+			<tr>
+				<td>{{ env.getFormattedDatetime(request.matchdate, i18n) }}</td>
+				<td>
+					<a href="{{ env.getInternalUrl("team", "id=" ~ request.team_id) }}">{{ request.team_name }}</a>
+					{% if request.league_name|length > 0 %}<br><small class="muted">{{ request.league_name }}</small>{% endif %}
+				</td>
+				<td>{{ request.team_strength }}</td>
+				<td>
+					{% if request.user_id %}
+						{% if request.user_picture|length > 0 %}
+							<img src="{{ request.user_picture }}" alt="{{ request.user_nick }}" style="width: 30px; height: 30px"/>
+						{% endif %}
+						<a href="{{ env.getInternalUrl("user", "id=" ~ request.user_id) }}">{{ request.user_nick }}</a>
+					{% else %}
+						<span class="muted">{{ i18n.getMessage("friendly_computer_team") }}</span>
+					{% endif %}
+				</td>
+				<td>
+					{% if env.user.clubId == request.team_id %}
+						<a href="{{ env.getInternalActionUrl("cancel-friendly-match-request", "id=" ~ request.request_id) }}" class="btn btn-small btn-danger"><i class="icon-remove icon-white"></i> {{ i18n.getMessage("friendly_cancel") }}</a>
+					{% else %}
+						<a href="{{ env.getInternalActionUrl("accept-friendly-match-request", "id=" ~ request.request_id) }}" class="btn btn-small btn-success"><i class="icon-ok icon-white"></i> {{ i18n.getMessage("friendly_accept") }}</a>
+					{% endif %}
+				</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+
+	{{ pagination.paginator(paginator) }}
+{% endif %}
+{% endblock %}

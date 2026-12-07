@@ -111,6 +111,64 @@ class PlayerTalentChangeDataService {
         return $changed;
     }
 
+    /**
+     * Talentaenderung zum Saisonende fuer die Spieler der angegebenen Vereine, einmal pro Spieler.
+     *
+     * @param array $teamSeason team_id => season_id (Saison, deren Ende fuer den Verein gilt)
+     * @return int Anzahl geaenderter Spieler
+     */
+    public static function processSeasonEndForTeams(WebSoccer $websoccer, DbConnection $db, array $teamSeason) {
+        self::ensureSchema($websoccer, $db);
+        $prefix = $websoccer->getConfig('db_prefix');
+        $changed = 0;
+        $processedPlayers = array();
+
+        foreach (array_chunk(array_keys($teamSeason), 500) as $teamIdChunk) {
+            $sql = "SELECT P.id, P.verein_id, P.geburtstag, P.age, P.position, P.w_talent, P.sa_spiele, P.sa_tore, P.sa_assists, P.note_schnitt
+                    FROM {$prefix}_spieler P
+                    WHERE P.verein_id IN (" . implode(',', array_map('intval', $teamIdChunk)) . ") AND P.status = '1'";
+            $result = $db->executeQuery($sql);
+            $players = array();
+            while ($player = $result->fetch_array()) {
+                $players[] = $player;
+            }
+            $result->free();
+
+            foreach ($players as $player) {
+                $playerId = (int) $player['id'];
+                if (isset($processedPlayers[$playerId])) {
+                    continue;
+                }
+                $processedPlayers[$playerId] = true;
+                $seasonId = (int) $teamSeason[(int) $player['verein_id']];
+                if (self::processSingleSeasonEndPlayer($websoccer, $db, $player, $seasonId)) {
+                    $changed++;
+                }
+            }
+        }
+
+        return $changed;
+    }
+
+    private static function processSingleSeasonEndPlayer(WebSoccer $websoccer, DbConnection $db, $player, $seasonId) {
+        $reference = 'season:' . (int) $seasonId . ':player:' . (int) $player['id'];
+        if (self::referenceExists($websoccer, $db, $reference)) {
+            return false;
+        }
+        $age = !empty($player['geburtstag']) ? (int) date_diff(date_create($player['geburtstag']), date_create('today'))->y : (int) $player['age'];
+        $change = self::rollSeasonChange($player, $age);
+        if ($change === 0) {
+            return false;
+        }
+        $oldTalent = max(1, min(6, (int) $player['w_talent']));
+        $newTalent = max(1, min(6, $oldTalent + $change));
+        if ($newTalent === $oldTalent) {
+            return false;
+        }
+        self::persistChange($websoccer, $db, (int) $player['id'], (int) $seasonId, 'season_end', $reference, $oldTalent, $newTalent);
+        return true;
+    }
+
     private static function rollSeasonChange($player, $age) {
         if ($age <= 21) {
             $goodPerformance = (int) $player['sa_spiele'] >= 15 && (

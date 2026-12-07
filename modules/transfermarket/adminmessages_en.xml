@@ -46,4 +46,8 @@
 	<message id="settings_label_computer_budget_subsidy_floor">CPU base budget</message>
 	<message id="settings_label_computer_budget_subsidy_floor_help">CPU clubs are automatically topped up to this minimum amount.</message>
 
+    <message id="settings_label_min_transfer_window">Transfer block after a move</message>
+    <message id="settings_label_min_transfer_window_help">Calendar days during which a permanently transferred player may not be sold, bought or transfer-listed again. Loans remain possible.</message>
+    <message id="settings_label_precontract_decision_matches_min">Pre-contract: player decision after at least (matches)</message>
+    <message id="settings_label_precontract_decision_matches_max">Pre-contract: player decision after at most (matches)</message>
 </messages>

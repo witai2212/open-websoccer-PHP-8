@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../messages.dtd">
+<messages>
+  <message id="friendly-matchrequests_navlabel">Friendly matches</message>
+  <message id="friendly-matchrequests-create_navlabel">Offer friendly match</message>
+  <message id="friendly_createnew">Offer friendly match</message>
+  <message id="friendly_rules_info">Friendly matches only take place on match-free days (Wednesday/Thursday) when neither club has another match that day. At most %d friendly match(es) per week. Gate receipts are shared (guest: %d %%). No table or statistics, no salary per match. A league or cup match scheduled later takes priority.</message>
+  <message id="friendly_none_available">There are currently no open friendly match offers.</message>
+  <message id="friendly_strength">Strength</message>
+  <message id="friendly_computer_team">Computer</message>
+  <message id="friendly_cancel">Withdraw</message>
+  <message id="friendly_accept">Accept</message>
+  <message id="friendly_no_dates">There is currently no free date for your club (match-free day, weekly limit or open offer in the same week).</message>
+  <message id="friendly_create_info">Other managers and computer clubs can accept your offer. You will be the host.</message>
+  <message id="friendly_create_date">Date</message>
+  <message id="friendly_create_success">Your friendly match offer has been published.</message>
+  <message id="friendly_cancel_success">Your offer has been withdrawn.</message>
+  <message id="friendly_accept_success">The friendly match has been scheduled.</message>
+  <message id="friendly_accept_success_details">You can find it in your schedule.</message>
+  <message id="friendly_accept_notification"><strong>{team}</strong> accepted your friendly match offer on {date}.</message>
+  <message id="friendly_cancelled_notification">The friendly match against <strong>{team}</strong> on {date} was cancelled because an official match was scheduled that day.</message>
+  <message id="friendly_err_invalid_date">This date is not possible for a friendly match.</message>
+  <message id="friendly_err_team_has_match">Your club already has a match on that day.</message>
+  <message id="friendly_err_week_limit">The weekly limit for friendly matches has been reached (including open offers).</message>
+  <message id="friendly_err_not_enough_players">Your club does not have 11 available players.</message>
+  <message id="friendly_err_too_many_requests">You already have the maximum number of open offers.</message>
+  <message id="friendly_err_request_not_found">The offer no longer exists.</message>
+  <message id="friendly_err_not_own_request">This is not your offer.</message>
+  <message id="friendly_err_own_request">You cannot accept your own offer.</message>
+  <message id="friendly_err_too_late">The offer can no longer be accepted, the match starts too soon.</message>
+  <message id="friendly_err_opponent_unavailable">The host no longer has room for this match on that day.</message>
+</messages>

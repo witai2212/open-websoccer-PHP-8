@@ -69,4 +69,8 @@
     <message id="match_manage_complete_computetickets">Ticketverkäufe berechnen.</message>
     <message id="match_manage_complete_button">Spiel beenden</message>
     <message id="match_manage_complete_success">Das Spiel wurde erfolgreich beendet.</message>
+    <message id="match_manage_complete_cupwinner">Bei Gleichstand weiter</message>
+    <message id="match_manage_complete_cupwinner_none">– bitte wählen, falls unentschieden –</message>
+    <message id="match_manage_complete_cupwinner_help">Nur nötig, wenn das K.-o.-Spiel (bzw. Hin- und Rückspiel zusammen) unentschieden endet. Sonst wird die Auswahl ignoriert.</message>
+    <message id="match_manage_complete_cupwinner_required">Das K.-o.-Spiel ist nicht entschieden. Bitte wählen, wer weiterkommt. Das Spiel wurde nicht beendet.</message>
 </messages>

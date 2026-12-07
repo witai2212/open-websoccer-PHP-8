@@ -32,4 +32,12 @@
 	<message id="button_delete_from_watchlist">Remover jogador da lista de observação</message>
 	<message id="watchlist_put_on_success">O jogador está agora na tua lista de observação</message>
     
+    <message id="watchlist_dialog_add_message">Adicionar este jogador à lista de observação?</message>
+    <message id="watchlist_dialog_add_title">Lista de observação</message>
+    <message id="watchlist_dialog_cancel">Cancelar</message>
+    <message id="watchlist_dialog_confirm_add">Adicionar</message>
+    <message id="watchlist_dialog_confirm_remove">Remover</message>
+    <message id="watchlist_dialog_remove_message">Remover este jogador da lista de observação?</message>
+    <message id="watchlist_dialog_remove_title">Lista de observação</message>
+    <message id="watchlist_dialog_request_error">Não foi possível atualizar a lista de observação.</message>
 </messages>

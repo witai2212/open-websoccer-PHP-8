@@ -27,61 +27,61 @@ class TransfermarketOverviewModel implements IModel {
 	private $_db;
 	private $_i18n;
 	private $_websoccer;
-	
+
 	public function __construct($db, $i18n, $websoccer) {
 		$this->_db = $db;
 		$this->_i18n = $i18n;
 		$this->_websoccer = $websoccer;
 	}
-	
+
 	public function renderView() {
 		return ($this->_websoccer->getConfig("transfermarket_enabled") == 1);
 	}
-	
+
 	public function getTemplateParameters() {
-		
+
 		$teamId = $this->_websoccer->getUser()->getClubId($this->_websoccer, $this->_db);
 		if ($teamId < 1) {
 			throw new Exception($this->_i18n->getMessage("feature_requires_team"));
 		}
-		
+
 		$positionInput = $this->_websoccer->getRequestParameter("position");
 		$positionFilter = $positionInput;
-		
+
 		$filterDefinitions = PlayersDataService::getTransfermarketFilterDefinitions($this->_websoccer);
 		$advancedFilters = array();
 		$advancedFiltersActive = false;
-		
+
 		foreach ($filterDefinitions as $filterKey => $filterDefinition) {
 			$minValue = $this->_getNumericRequestParameter($filterKey . "_min");
 			$maxValue = $this->_getNumericRequestParameter($filterKey . "_max");
-			
+
 			if ($minValue !== null && $maxValue !== null && $minValue > $maxValue) {
 				$tmpValue = $minValue;
 				$minValue = $maxValue;
 				$maxValue = $tmpValue;
 			}
-			
+
 			$advancedFilters[$filterKey] = array(
 				"min" => $minValue,
 				"max" => $maxValue
 			);
-			
+
 			if ($minValue !== null || $maxValue !== null) {
 				$advancedFiltersActive = true;
 			}
 		}
-		
+
 		$count = PlayersDataService::countPlayersOnTransferList($this->_websoccer, $this->_db, $positionFilter, $advancedFilters);
 		$countOffers = PlayersDataService::countPlayerOffers($this->_websoccer, $this->_db);
-		
+
 		$eps = $this->_websoccer->getConfig("entries_per_page");
 		$paginator = new Paginator($count, $eps, $this->_websoccer);
-		
+
 		if ($positionFilter != null && strlen(trim($positionFilter)) > 0) {
 		    $paginator->addParameter("position", $positionInput);
 		}
-		
+
 		foreach ($advancedFilters as $filterKey => $values) {
 			if ($values["min"] !== null) {
 				$paginator->addParameter($filterKey . "_min", $values["min"]);
@@ -90,7 +90,7 @@ class TransfermarketOverviewModel implements IModel {
 				$paginator->addParameter($filterKey . "_max", $values["max"]);
 			}
 		}
-		
+
 		if ($count > 0) {
 			$players = PlayersDataService::getPlayersOnTransferList($this->_websoccer, $this->_db, $paginator->getFirstIndex(), $eps, $positionFilter, $advancedFilters);
 		} else {
@@ -100,11 +100,22 @@ class TransfermarketOverviewModel implements IModel {
 		$offers = TransfermarketDataService::getTransferOffers($this->_websoccer, $this->_db, $teamId);
 		$bids = TransfermarketDataService::getCurrentBidsOfTeam($this->_websoccer, $this->_db, $teamId);
 		$myplayers = TransfermarketDataService::getPlayersOnTLByTeamId($this->_websoccer, $this->_db, $teamId);
+		$precontractOffers = $this->_getPrecontractOffers($teamId);
+
+		// Direct offers (cm23_transfer_offer), incl. partner club offers. These are a separate
+		// system from transfer list bids (cm23_transfer_angebot) and were not shown here before.
+		$directOffersReceived = array();
+		$directOffersSent = array();
+		if ($this->_websoccer->getConfig("transferoffers_enabled") == 1) {
+			$directOffersReceived = DirectTransfersDataService::getReceivedOffers($this->_websoccer, $this->_db, 0, 50, $teamId);
+			$directOffersSent = DirectTransfersDataService::getSentOffers($this->_websoccer, $this->_db, 0, 50, $teamId,
+				$this->_websoccer->getUser()->id);
+		}
 		$activeTab = $this->_websoccer->getRequestParameter("tab");
 		if (!in_array($activeTab, array("market", "offers", "lasttransfers", "mytransfers"))) {
 			$activeTab = "market";
 		}
-		
+
 		return array(
 			"transferplayers" => $players,
 			"playerscount" => $count,
@@ -115,30 +126,69 @@ class TransfermarketOverviewModel implements IModel {
 			"offers" => $offers,
 			"bids" => $bids,
 			"myplayers" => $myplayers,
+			"precontractoffers" => $precontractOffers,
+			"directoffers_received" => $directOffersReceived,
+			"directoffers_sent" => $directOffersSent,
 			"active_tab" => $activeTab
 		);
 	}
-	
+
+	private function _getPrecontractOffers($teamId) {
+		$columns = array();
+		$columns['PC.id'] = 'id';
+		$columns['PC.player_id'] = 'player_id';
+		$columns['PC.current_team_id'] = 'current_team_id';
+		$columns['PC.contract_salary'] = 'contract_salary';
+		$columns['PC.contract_goal_bonus'] = 'contract_goal_bonus';
+		$columns['PC.hand_money'] = 'hand_money';
+		$columns['PC.contract_matches'] = 'contract_matches';
+		$columns['PC.created_date'] = 'created_date';
+		$columns['PC.decision_after_matches'] = 'decision_after_matches';
+		$columns['PC.waited_matches'] = 'waited_matches';
+		$columns['PC.decision_date'] = 'decision_date';
+		$columns['PC.status'] = 'status';
+		$columns['P.vorname'] = 'player_firstname';
+		$columns['P.nachname'] = 'player_lastname';
+		$columns['P.kunstname'] = 'player_pseudonym';
+		$columns['P.position_main'] = 'position_main';
+		$columns['P.position_second'] = 'position_second';
+		$columns['C.name'] = 'current_team_name';
+
+		$fromTable = $this->_websoccer->getConfig('db_prefix') . '_player_precontract AS PC';
+		$fromTable .= ' INNER JOIN ' . $this->_websoccer->getConfig('db_prefix') . '_spieler AS P ON P.id = PC.player_id';
+		$fromTable .= ' LEFT JOIN ' . $this->_websoccer->getConfig('db_prefix') . '_verein AS C ON C.id = PC.current_team_id';
+		$whereCondition = 'PC.destination_team_id = %d ORDER BY PC.created_date DESC, PC.id DESC';
+
+		$offers = array();
+		$result = $this->_db->querySelect($columns, $fromTable, $whereCondition, array($teamId));
+		while ($offer = $result->fetch_array()) {
+			$offers[] = $offer;
+		}
+		$result->free();
+
+		return $offers;
+	}
+
 	private function _getNumericRequestParameter($parameterName) {
 		$value = $this->_websoccer->getRequestParameter($parameterName);
-		
+
 		if ($value === null) {
 			return null;
 		}
-		
+
 		$value = trim($value);
 		if ($value === '') {
 			return null;
 		}
-		
+
 		$value = str_replace(',', '.', $value);
 		if (!is_numeric($value)) {
 			return null;
 		}
-		
+
 		return round((float) $value, 2);
 	}
-	
+
 }
 
 ?>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="cpu_economy_navlabel">CPU-Wirtschaft</message>
+    <message id="cpu_economy_title">CPU-Wirtschaft (Schattenmodus)</message>
+    <message id="settings_label_cpu_economy_mode">CPU-Wirtschaft: Modus</message>
+    <message id="settings_label_cpu_economy_mode_help">off = aus, shadow = CPU-Buchungen nur zur Probe mitschreiben (echtes Konto unverändert), live = echte Buchungen (erst ab Phase 2).</message>
+    <message id="option_off">aus</message>
+    <message id="option_shadow">Schattenmodus</message>
+    <message id="option_live">live</message>
+    <message id="settings_label_cpu_salary_cap_percent">CPU: Gehaltsgrenze (% der erwarteten Einnahmen)</message>
+    <message id="settings_label_cpu_min_reserve_matches">CPU: Mindestreserve (Spieltage Gehalt)</message>
+    <message id="settings_label_cpu_transfer_sale_to_pot_percent">CPU: Anteil Verkaufserlös in den Transfertopf (%)</message>
+    <message id="settings_label_cpu_startcapital_base">CPU-Startkapital: Basis bei Vereinsgröße 100</message>
+    <message id="settings_label_cpu_startcapital_salary_matches">CPU-Startkapital: Spieltage Gehalt</message>
+    <message id="settings_label_cpu_startcapital_superclub_bonus">CPU-Startkapital: Zuschlag Superclub</message>
+    <message id="settings_label_cpu_stadium_min_pitch_level">CPU: Mindest-Rasenstufe (0 = aus)</message>
+    <message id="settings_label_tv_money_per_matchday_division_1">TV-Geld je Ligaspiel: 1. Liga</message>
+    <message id="settings_label_tv_money_per_matchday_division_2">TV-Geld je Ligaspiel: 2. Liga</message>
+    <message id="settings_label_tv_money_per_matchday_division_3">TV-Geld je Ligaspiel: 3. Liga</message>
+    <message id="settings_label_tv_money_per_matchday_division_4">TV-Geld je Ligaspiel: 4. Liga und tiefer</message>
+    <message id="settings_label_superclub_investor_per_matchday">Investor je Ligaspiel (Superclubs)</message>
+</messages>

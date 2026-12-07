@@ -58,4 +58,5 @@
 	<message id="seasonrollover_title">Saisonwechsel-Assistent</message>
 	<message id="seasonrollover_intro">Dieser Assistent führt Saisonende, UEFA-Temp, neue Saisons, Pokale und Spielpläne kontrolliert in einem Ablauf zusammen.</message>
 
+    <message id="generator_invalid_rounds">Die Anzahl der Durchläufe ist ungültig.</message>
 </messages>

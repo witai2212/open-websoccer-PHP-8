@@ -72,4 +72,6 @@
 	
 	<message id="entity_club_finanz_bilanz_summe">Total du bilan</message>
 	
+    <message id="entity_club_formation">Formation par défaut</message>
+    <message id="entity_club_formation_help">Format interne de composition : défense-MDC-milieu-MO-attaque-ailiers, p. ex. 4-0-4-0-2-0 pour 4-4-2.</message>
 </messages>

@@ -21,12 +21,67 @@ If not, see <http://www.gnu.org/licenses/>.
 ******************************************************/
 
 /**
+ * CM23 Task 1101 | 11.10.2026 | Revision 1 (global simulation lock + atomic match claim)
+ *
  * Finds matches to simulate, initializes them and triggers their simulation.
  *
  * @author Ingo Hofmann
  */
 class MatchSimulationExecutor {
     
+    /**
+     * CM23 Task 1101 | 11.10.2026 | Revision 1
+     * Nesting depth of the simulation lock within the current request.
+     */
+    private static $simulationLockDepth = 0;
+
+    /**
+     * Acquires the global match simulation lock (MySQL GET_LOCK, non-blocking).
+     * Prevents two overlapping requests (e.g. reload_content.php polled every few seconds)
+     * from simulating the same match twice. Re-entrant within one request.
+     * The lock is released automatically by MySQL if the PHP process dies.
+     *
+     * @return bool TRUE if the lock is held by this request.
+     */
+    public static function acquireSimulationLock(WebSoccer $websoccer, DbConnection $db) {
+        if (self::$simulationLockDepth > 0) {
+            self::$simulationLockDepth++;
+            return TRUE;
+        }
+
+        $lockName = $db->connection->real_escape_string($websoccer->getConfig('db_prefix') . '_match_simulation');
+        $result = $db->executeQuery("SELECT GET_LOCK('" . $lockName . "', 0) AS lock_acquired");
+        $row = $result->fetch_assoc();
+        $result->free();
+
+        if (!$row || (int) $row['lock_acquired'] !== 1) {
+            return FALSE;
+        }
+
+        self::$simulationLockDepth = 1;
+        return TRUE;
+    }
+
+    /**
+     * Releases the global match simulation lock acquired by acquireSimulationLock().
+     */
+    public static function releaseSimulationLock(WebSoccer $websoccer, DbConnection $db) {
+        if (self::$simulationLockDepth <= 0) {
+            return;
+        }
+
+        self::$simulationLockDepth--;
+        if (self::$simulationLockDepth > 0) {
+            return;
+        }
+
+        $lockName = $db->connection->real_escape_string($websoccer->getConfig('db_prefix') . '_match_simulation');
+        $result = $db->executeQuery("SELECT RELEASE_LOCK('" . $lockName . "') AS lock_released");
+        if ($result instanceof mysqli_result) {
+            $result->free();
+        }
+    }
+
     /**
      * Gets matches to simulate, registers simulation obervers, creates internal data model (loading data from the database)
      * and eventually calls the Simulator. After simulation, it stores the current state.
@@ -36,8 +91,26 @@ class MatchSimulationExecutor {
      * @param DbConnection $db database connection.
      */
     public static function simulateOpenMatches(WebSoccer $websoccer, DbConnection $db) {
+        if (!self::acquireSimulationLock($websoccer, $db)) {
+            echo "Simulation already running in another request - skipped.\n";
+            return;
+        }
+
+        try {
+            self::simulateOpenMatchesWithLock($websoccer, $db);
+        } finally {
+            self::releaseSimulationLock($websoccer, $db);
+        }
+    }
+
+    /**
+     * Actual simulation run. Must only be called while holding the simulation lock.
+     */
+    private static function simulateOpenMatchesWithLock(WebSoccer $websoccer, DbConnection $db) {
         
-        // correct blocked matches
+        // correct blocked matches.
+        // Safe since Task 1101: this request holds the global simulation lock, so any
+        // remaining blocked='1' flag can only be a leftover from an aborted earlier run.
         $db->executeQuery(
             "UPDATE " . $websoccer->getConfig('db_prefix') . "_spiel
                  SET blocked='0'
@@ -56,6 +129,7 @@ class MatchSimulationExecutor {
         echo "open m's: ". $open_matches['matches'] ."\n__________________________________\n";
         
         $simulator = new Simulator($db, $websoccer);
+        $simulator->setCompletionScope('match'); // CM23 Task 1205: Abschluss nur einmal pro Spiel buchen
         
         // add creating match report texts
         $strategy = $simulator->getSimulationStrategy();
@@ -94,6 +168,8 @@ class MatchSimulationExecutor {
         $columns['M.pokalrunde'] = 'cup_roundname';
         $columns['M.pokalgruppe'] = 'cup_groupname';
         $columns['M.stadion_id'] = 'custom_stadium_id';
+        // Task 1117: eigenes Stadion des Heimvereins, um "fremdes Stadion" korrekt zu erkennen.
+        $columns['HOME_T.stadion_id'] = 'home_stadium_id';
         
         $columns['M.player_with_ball'] = 'player_with_ball';
         $columns['M.prev_player_with_ball'] = 'prev_player_with_ball';
@@ -205,8 +281,16 @@ class MatchSimulationExecutor {
 
         while ($matchinfo = $result->fetch_array()) {
             
-            // lock record
-            $db->queryUpdate($lockArray, $matchTable, 'id = %d', $matchinfo['match_id']);
+            // lock record atomically (Task 1101): only continue if this request really claimed the match
+            $db->executeQuery(
+                "UPDATE " . $matchTable . " SET blocked = '1'"
+                . " WHERE id = " . (int) $matchinfo['match_id']
+                . " AND blocked = '0' AND berechnet != '1'"
+            );
+            if ((int) $db->connection->affected_rows !== 1) {
+                echo "m_id: " . $matchinfo['match_id'] . " skipped (already locked or simulated)\n";
+                continue;
+            }
             
             $match = null;
 
@@ -356,7 +440,7 @@ class MatchSimulationExecutor {
         $match->cupName = $matchinfo['cup_name'];
         $match->cupRoundName = $matchinfo['cup_roundname'];
         $match->cupRoundGroup = $matchinfo['cup_groupname'];
-        $match->isAtForeignStadium = ($matchinfo['custom_stadium_id']) ? TRUE : FALSE;
+        $match->isAtForeignStadium = self::isForeignStadium($matchinfo);
         $match->isBigGame = PlayerPersonalityDataService::isBigGameMatch($websoccer, $db, $match);
         
         if (!$matchinfo['home_formation_id'] && !$matchinfo['guest_formation_id']) {
@@ -713,6 +797,20 @@ class MatchSimulationExecutor {
         $captain->team->morale = $morale;
     }
     
+
+    /**
+     * Task 1117: Pokal-/Europapokalspiele werden mit stadion_id = Heimstadion angelegt.
+     * Nur ein Stadion, das NICHT das eigene Heimstadion ist, gilt als fremd (neutral).
+     */
+    public static function isForeignStadium($matchinfo) {
+        $customStadiumId = (isset($matchinfo['custom_stadium_id'])) ? (int) $matchinfo['custom_stadium_id'] : 0;
+        if ($customStadiumId <= 0) {
+            return FALSE;
+        }
+
+        $homeStadiumId = (isset($matchinfo['home_stadium_id'])) ? (int) $matchinfo['home_stadium_id'] : 0;
+        return ($homeStadiumId <= 0 || $customStadiumId !== $homeStadiumId);
+    }
 }
 
 ?>

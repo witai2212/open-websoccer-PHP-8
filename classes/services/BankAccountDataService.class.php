@@ -151,6 +151,10 @@ class BankAccountDataService {
         
         // ignore transaction if team is without user and option is enabled
         if (!$team["user_id"] && $websoccer->getConfig("no_transactions_for_teams_without_user")) {
+            // CM23 Task 1206: im Schattenmodus wird die verworfene CPU-Buchung mitgeschrieben (echtes Konto bleibt unberuehrt)
+            if (class_exists('ComputerEconomyDataService')) {
+                ComputerEconomyDataService::recordShadowTransaction($websoccer, $db, $teamId, $amount, $subject, $sender);
+            }
             return;
         }
         
@@ -425,7 +429,7 @@ class BankAccountDataService {
 				'merchandising_development_cost_subject', 'merchandising_order_cost_subject',
 				'merchandising_campaign_cost_subject', 'merchandising_liquidation_income_subject',
 				'merchandising_stadium_revenue_subject', 'merchandising_online_revenue_subject',
-				'merchandising_matchday_profit_subject'
+				'merchandising_matchday_profit_subject', 'tv_money_subject'
 			),
 			'competitions' => array(
 				'cup_cuproundaward_perround_subject', 'cup_cuproundaward_winner_subject',
@@ -435,7 +439,8 @@ class BankAccountDataService {
 			'banking' => array(
 				'bankloans_account_payout', 'bankloans_account_early_repayment', 'bankloans_account_installment',
 				'buy_stock_message', 'sell_stock_message', 'team_on_stockmarket_message',
-				'stockmarket_dividend_payment', 'stockmarket_dividend_income'
+				'stockmarket_dividend_payment', 'stockmarket_dividend_income',
+				'superclub_investor_subject', 'cpu_season_opening_subject'
 			)
 		);
 

@@ -289,4 +289,6 @@
     <message id="adminsection_transfers_navlabel">Transferências</message>
     <message id="adminsection_story_career_navlabel">História e carreira</message>
     <message id="adminsection_other_navlabel">Outras ferramentas</message>
+    <message id="validationerror_invalid_value">Valor inválido.</message>
+    <message id="validationerror_invalidvalue">Valor inválido.</message>
 </messages>

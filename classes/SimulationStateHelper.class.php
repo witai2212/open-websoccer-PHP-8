@@ -115,7 +115,7 @@ class SimulationStateHelper {
 		$match->cupName = $matchinfo['cup_name'];
 		$match->cupRoundName = $matchinfo['cup_roundname'];
 		$match->cupRoundGroup = $matchinfo['cup_groupname'];
-		$match->isAtForeignStadium = ($matchinfo['custom_stadium_id']) ? TRUE : FALSE;
+		$match->isAtForeignStadium = MatchSimulationExecutor::isForeignStadium($matchinfo);
 		$match->isBigGame = PlayerPersonalityDataService::isBigGameMatch($websoccer, $db, $match);
 		
 		//get and set player with ball

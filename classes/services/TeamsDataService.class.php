@@ -1129,6 +1129,11 @@ class TeamsDataService {
             if (PlayerPrecontractDataService::hasAcceptedAgreement($websoccer, $db, $playerId)) {
                 continue;
             }
+            // Task 1117: Liegt ein offenes Vorvertragsangebot eines anderen Vereins vor,
+            // darf der Besitzerverein nicht verlaengern (auch nicht beim Managerwechsel).
+            if (PlayerPrecontractDataService::hasExternalOfferOrAgreement($websoccer, $db, $playerId, $teamId)) {
+                continue;
+            }
             PlayerPrecontractDataService::cancelOffersBecauseContractWasExtended($websoccer, $db, $playerId, $teamId);
             $extendIds[] = $playerId;
         }

@@ -245,7 +245,7 @@
             template="stadium"
             model="StadiumModel"
             navitem="true"
-            navweight="6"
+            navweight="7"
             role="user">
 	        <page
 	            id="stadium-extend-confirm"

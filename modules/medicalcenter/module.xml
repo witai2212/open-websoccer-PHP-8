@@ -23,9 +23,9 @@
             id="medical-center"
             template="medical-center"
             model="MedicalCenterModel"
-            parentItem="office"
+            parentItem="myteam"
             navitem="true"
-            navweight="9"
+            navweight="5"
             role="user"
             navitemOnlyForConfigEnabled="medcenter_enabled">
         </page>

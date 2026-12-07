@@ -124,4 +124,8 @@
     <message id="transfermarket_no_own_listed_players">Aucun joueur de votre club ne figure actuellement sur la liste des transferts.</message>
     <message id="transfermarket_myoffers_moved">La vue d'ensemble des offres a été intégrée au marché des transferts.</message>
     <message id="transfermarket_open_myoffers">Ouvrir mes offres</message>
+    <message id="precontract_extension_blocked_open_offers">Prolongation bloquée : ce joueur a reçu des offres de pré-contrat d'autres clubs. Le joueur décide d'abord de ces offres.</message>
+    <message id="precontract_open_offers_hint">%d offre(s) de pré-contrat – prolongation bloquée</message>
+    <message id="transfer_blockade_active">Ce joueur est encore soumis à un blocage de transfert de %d jour(s) calendaire(s). Il ne peut être ni vendu, ni placé sur la liste des transferts, ni recruté. Un prêt reste possible.</message>
+    <message id="transfer_blocked_player_on_loan">Ce joueur est prêté. Il ne peut être ni vendu ni placé sur la liste des transferts, et aucune offre n'est possible.</message>
 </messages>

@@ -290,4 +290,5 @@
     <message id="private_account_error_insufficient_private_funds">Das Guthaben auf deinem Privatkonto reicht dafür nicht aus.</message>
     <message id="private_account_error_user_not_found">Das Managerkonto wurde nicht gefunden.</message>
     <message id="private_account_error_team_not_owned">Der ausgewählte Verein gehört nicht zu diesem Managerkonto.</message>
+    <message id="no_stockmarket_indexes">Derzeit sind keine Aktienindizes verfügbar.</message>
 </messages>

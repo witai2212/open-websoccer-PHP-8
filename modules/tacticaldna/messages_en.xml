@@ -48,4 +48,8 @@
 
     <message id="teamchemistry_factor_tactical_style">Tactical DNA</message>
     <message id="teamchemistry_source_tactical_style">Tactical DNA</message>
+    <message id="tacticaldna_base_formation">Base formation</message>
+    <message id="tacticaldna_base_formation_default">Default</message>
+    <message id="tacticaldna_base_formation_parts">Defence %d · Midfield %d · Attack %d</message>
+    <message id="tacticaldna_base_formation_help">The club lines up in this formation and plans its transfers around it.</message>
 </messages>

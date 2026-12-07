@@ -36,7 +36,7 @@
             model="TransfermarketOverviewModel"
             role="user"
             navitem="true"
-            navweight="5"
+            navweight="4"
             navitemOnlyForConfigEnabled="transfermarket_enabled">
 	        <page
 	            id="sell-player"

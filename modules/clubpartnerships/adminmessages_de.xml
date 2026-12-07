@@ -31,4 +31,13 @@
   <message id="settings_label_club_partnership_cpu_offer_chance">Chance auf CPU-Partnerangebot</message>
   <message id="settings_label_club_partnership_cpu_offer_chance_help">Prozentchance je verarbeitetem Spieltag und aktiver gemischter Partnerschaft.</message>
 
+    <message id="clubpartnerships_parent">Mutterverein</message>
+    <message id="clubpartnerships_partner">Partnerverein</message>
+    <message id="clubpartnerships_status">Status</message>
+    <message id="clubpartnerships_effects">Effekte</message>
+    <message id="settings_label_club_partnerships_enabled">Vereinspartnerschaften aktivieren</message>
+    <message id="settings_label_club_partnership_score_gap">Mindestabstand der Vereinswertung</message>
+    <message id="settings_label_club_partnership_development_bonus_percent">Entwicklungsbonus (%)</message>
+    <message id="settings_label_club_partnership_shared_scouting_bonus">Bonus für gemeinsames Scouting</message>
+    <message id="settings_label_club_partnership_first_option_days">Dauer des Erstzugriffsrechts (Tage)</message>
 </messages>

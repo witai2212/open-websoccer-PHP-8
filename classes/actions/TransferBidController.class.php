@@ -174,12 +174,23 @@ class TransferBidController implements IActionController {
 				array($user->id, $playerId, $clubId));
 		$bids = $result->fetch_array();
 		$result->free();
-		if (isset($bids['bidsamount']) && ($parameters['handmoney'] + $parameters['amount'] + $bids['bidsamount']) >= $team['team_budget']) {
+		// CM23 2026-09-28: SUM() is NULL without other leading bids; previously the whole
+		// check was skipped then. Same rule as for CPU clubs (placeFairComputerBid).
+		$committedBids = isset($bids['bidsamount']) ? (int) $bids['bidsamount'] : 0;
+		if (($parameters['handmoney'] + $parameters['amount'] + $committedBids) >= $team['team_budget']) {
 			throw new Exception($this->_i18n->getMessage('transfer_bid_budget_for_all_bids_too_less'));
 		}
 		
 		// save bid. Existing offers from this club for this player are updated and duplicates removed.
 		$savedBidId = $this->saveBid($playerId, $user->id, $clubId, $parameters, $existingBid);
+		if (class_exists('TransferAuditDataService')) {
+			TransferAuditDataService::logOfferPlaced($this->_websoccer, $this->_db, $playerId, $clubId, 'user', $savedBidId);
+		}
+		// CM23 2026-10-12: Entscheidungs-Log (Kontext + gewaehlter Spieler + Alternativen am Markt)
+		if (class_exists('TransferDecisionLogDataService')) {
+			TransferDecisionLogDataService::logUserBid($this->_websoccer, $this->_db, $clubId, $playerId, $savedBidId,
+				$parameters, $existingBid && !empty($existingBid['id']));
+		}
 		
 		
 		if (!empty($player['team_user_id'])) {

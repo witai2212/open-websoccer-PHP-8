@@ -1,3 +1,4 @@
+{% import "macros/clublogo.twig" as clublogo %}
 {% extends "base.twig" %}
 
 {% block page_title %}
@@ -5,9 +6,40 @@
 {% endblock %}
 
 {% block page_content %}
-<p><em>{{ article.date }}, {{ i18n.getMessage('news_author', article.author_name) }}.</em></p>
+<style>
+.news-article-head { --news-accent: #6c757d; display: flex; align-items: center; gap: 18px; padding: 16px 18px; margin-bottom: 18px; background: #f7f8fa; border-left: 6px solid var(--news-accent); border-radius: 6px; }
+.news-article-head .news-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: .03em; color: #fff; background: var(--news-accent); }
+.news-article-logos { display: flex; gap: 10px; flex-shrink: 0; }
+.news-article-logos a { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 1px solid #e5e5e5; }
+.news-article-body { font-size: 15px; line-height: 1.6; }
+.news-cat-derby { --news-accent: #d9480f; }
+.news-cat-crisis { --news-accent: #c92a2a; }
+.news-cat-fans { --news-accent: #2b8a3e; }
+.news-cat-player { --news-accent: #1971c2; }
+.news-cat-transfer { --news-accent: #7048e8; }
+.news-cat-award { --news-accent: #e67700; }
+.news-cat-club { --news-accent: #0c8599; }
+.news-cat-victory { --news-accent: #c99a06; }
+.news-cat-general { --news-accent: #6c757d; }
+</style>
 
+<div class="news-article-head news-cat-{{ article.category|default('general') }}">
+	{% if article.clubs is defined and article.clubs|length > 0 %}
+	<div class="news-article-logos">
+		{% for club in article.clubs %}
+		<a href="{{ env.getInternalUrl("team", "id=" ~ club.id) }}" title="{{ club.name }}">{{ clublogo.logo(club.picture, 56, club.name) }}</a>
+		{% endfor %}
+	</div>
+	{% endif %}
+	<div>
+		<span class="news-badge"><i class="{{ article.category_icon|default('icon-bullhorn') }} icon-white"></i> {{ i18n.getMessage("news_category_" ~ article.category|default('general')) }}</span>
+		<p style="margin: 6px 0 0;"><em>{{ article.date }}, {{ i18n.getMessage('news_author', article.author_name) }}.</em></p>
+	</div>
+</div>
+
+<div class="news-article-body">
 {{ article.message|raw }}
+</div>
 
 {% if relatedLinks|length > 0 %}
 <h5>{{ i18n.getMessage('news_related_links') }}</h5>
@@ -17,4 +49,6 @@
 {% endfor %}
 </ul>
 {% endif %}
+
+<p><a class="btn btn-small" href="{{ env.getInternalUrl("news") }}"><i class="icon-angle-left"></i> {{ i18n.getMessage("news_back_to_overview") }}</a></p>
 {% endblock %}

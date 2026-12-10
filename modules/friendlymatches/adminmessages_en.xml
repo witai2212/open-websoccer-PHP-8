@@ -7,7 +7,7 @@
   <message id="settings_label_friendly_max_open_requests">Max. offene Angebote je Manager</message>
   <message id="settings_label_friendly_max_futuredays">Termine bis zu X Tage im Voraus</message>
   <message id="settings_label_friendly_weekdays">Erlaubte Wochentage</message>
-  <message id="settings_label_friendly_weekdays_help">ISO: 1=Mo … 7=So, kommagetrennt. Standard 3,4 (Mi/Do).</message>
+  <message id="settings_label_friendly_weekdays_help">ISO: 1=Mon … 7=Sun, comma-separated. Default 1,2,3,4,5,6,7 (any day without an official match).</message>
   <message id="settings_label_friendly_kickoff_time">Anstoßzeit</message>
   <message id="settings_label_friendly_kickoff_time_help">HH:MM</message>
   <message id="settings_label_friendly_accept_hours_in_advance">Annahme bis X Stunden vor Anstoß</message>

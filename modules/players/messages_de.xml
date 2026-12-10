@@ -133,7 +133,7 @@
     <message id="player_partnership_active_title">Vereinspartnerschaft aktiv</message>
     <message id="player_partnership_active_intro">Der Spielerverein</message>
     <message id="player_partnership_active_with">ist verbunden mit deinem Verein als</message>
-    <message id="player_partnership_role_parent">Mutterverein</message>
+    <message id="player_partnership_role_parent">Mutter-/Partnerverein</message>
     <message id="player_partnership_role_partner">Partnerverein</message>
     <message id="player_partnership_effect_shared_scouting">Gemeinsames Scouting: Talentdetails können sichtbar sein.</message>
     <message id="player_partnership_effect_preferred_loans">Bevorzugte Leihen zwischen beiden Vereinen.</message>

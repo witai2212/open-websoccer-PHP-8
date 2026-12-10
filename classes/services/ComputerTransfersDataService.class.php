@@ -293,7 +293,7 @@ class ComputerTransfersDataService {
 		// 5) contract: same minimum as users (+10 %), CPU adds 0-10 % on top
 		$salary = (int) ceil((int) $player['vertrag_gehalt'] * (110 + rand(0, 10)) / 100);
 		$goalBonus = min(32767, (int) ceil((int) $player['vertrag_torpraemie'] * (110 + rand(0, 10)) / 100));
-		$contractMatches = 60;
+		$contractMatches = mt_rand(40,60);
 
 		$amount = 0;
 		$handMoney = 0;

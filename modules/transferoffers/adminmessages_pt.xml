@@ -12,4 +12,5 @@
 	
 	<message id="transferoffer_approval_success">A transferência foi concluída com sucesso.</message> 
     <message id="transferoffers_offer_cancellation_notfound">A proposta foi eliminada ou já foi executada.</message>
+    <message id="transferoffer_approval_not_allowed">A transferência não é permitida neste momento (empréstimo, bloqueio de transferência, pré-contrato ou orçamento insuficiente do comprador).</message>
 </messages>

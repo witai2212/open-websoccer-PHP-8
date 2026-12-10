@@ -92,7 +92,7 @@ class WithdrawBidController implements IActionController {
 		// show success message
 		$this->_websoccer->addFrontMessage(new FrontMessage(MESSAGE_TYPE_SUCCESS, $this->_i18n->getMessage("transferoffers_offer_withdraw_success"), ""));
 		
-		return "myoffers";
+		return "transfermarket";
 	}
 	
 }

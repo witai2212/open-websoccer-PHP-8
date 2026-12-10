@@ -12,4 +12,5 @@
 	
 	<message id="transferoffer_approval_success">Le transfert a été effectué avec succès.</message> 
     <message id="transferoffers_offer_cancellation_notfound">L'offre a été supprimée ou déjà exécutée.</message>
+    <message id="transferoffer_approval_not_allowed">Le transfert n’est pas autorisé actuellement (prêt, blocage de transfert, précontrat ou budget insuffisant de l’acheteur).</message>
 </messages>

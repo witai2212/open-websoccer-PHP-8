@@ -10,8 +10,7 @@ class PlayerAttributeLimitsJob extends AbstractJob {
         $this->limitPlayerAttributes();
         PlayersDataService::playerStrengthCorrection($this->_websoccer, $this->_db);
 
-        // Process the oldest 100 player market values per daily run.
-        MarketValueMaintenanceService::run($this->_websoccer, $this->_db, 'all', 0, false, 100, 0);
+        // CM23 Task 1215: Marktwerte passt PlayerMarketValueDataService::processDailyAdjustment() taeglich an (reload_content.php).
     }
 
     private function limitPlayerAttributes() {

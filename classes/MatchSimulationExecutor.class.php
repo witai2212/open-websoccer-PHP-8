@@ -107,6 +107,7 @@ class MatchSimulationExecutor {
      * Actual simulation run. Must only be called while holding the simulation lock.
      */
     private static function simulateOpenMatchesWithLock(WebSoccer $websoccer, DbConnection $db) {
+        $runStart = microtime(TRUE); // CM23 Spielplan: Laufzeitmessung
         
         // correct blocked matches.
         // Safe since Task 1101: this request holds the global simulation lock, so any
@@ -374,6 +375,40 @@ class MatchSimulationExecutor {
         $maxYouthMatchesToSimulate = $maxMatches - $matchesSimulated;
         if ($maxYouthMatchesToSimulate) {
             YouthMatchSimulationExecutor::simulateOpenYouthMatches($websoccer, $db, $maxYouthMatchesToSimulate);
+        }
+
+        self::writeRuntimeLog($websoccer, (int) $open_matches['matches'], $matchesSimulated, $maxMatches, microtime(TRUE) - $runStart);
+    }
+
+    /**
+     * CM23 Spielplan: eine CSV-Zeile pro Simulationslauf mit Spielen (offen/simuliert) und Dauer,
+     * um die Kapazität (Spiele pro Tag) aus echten Werten zu bestimmen.
+     * Datei: generated/sim_runtime_log.csv, ab 5 MB wird sie einmal nach .old verschoben.
+     * Abschalten mit der Einstellung sim_runtime_log = 0. Fehler beim Schreiben stoppen die Simulation nicht.
+     */
+    private static function writeRuntimeLog(WebSoccer $websoccer, $openMatches, $simulatedMatches, $maxMatches, $seconds) {
+        try {
+            try {
+                $enabled = $websoccer->getConfig('sim_runtime_log');
+            } catch (Exception $e) {
+                $enabled = '1';
+            }
+            if ($enabled === '0' || $enabled === 0 || $simulatedMatches < 1 || !defined('BASE_FOLDER')) {
+                return;
+            }
+            $file = BASE_FOLDER . '/generated/sim_runtime_log.csv';
+            if (file_exists($file) && filesize($file) > 5 * 1024 * 1024) {
+                @rename($file, $file . '.old');
+            }
+            $isNew = !file_exists($file);
+            $line = ($isNew ? "datum;offen;simuliert;max_pro_lauf;sekunden\n" : '')
+                . date('Y-m-d H:i:s', $websoccer->getNowAsTimestamp()) . ';' . (int) $openMatches . ';' . (int) $simulatedMatches
+                . ';' . (int) $maxMatches . ';' . number_format((float) $seconds, 2, '.', '') . "\n";
+            if (@file_put_contents($file, $line, FILE_APPEND | LOCK_EX) === FALSE) {
+                error_log(date('Y-m-d H:i:s') . ' | WARNING | MatchSimulationExecutor | runtime log not writable: ' . $file);
+            }
+        } catch (Exception $e) {
+            error_log(date('Y-m-d H:i:s') . ' | WARNING | MatchSimulationExecutor | runtime log failed: ' . $e->getMessage());
         }
     }
     

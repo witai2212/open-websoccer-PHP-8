@@ -10,7 +10,7 @@
 <div class="well" style="padding:14px 18px">
     <div class="row-fluid">
         <div class="span8"><h3 style="margin:0 0 5px"><i class="icon-exchange"></i> {{ i18n.getMessage("transfermarket_title") }}</h3><span class="muted">{{ i18n.getMessage("transfermarket_combined_intro") }}</span></div>
-        <div class="span4 text-right"><span class="badge badge-info">{{ playerscount }}</span> {{ i18n.getMessage("transfermarket_players_short") }} &nbsp; <span class="badge">{{ offers|length }}</span> {{ i18n.getMessage("transfermarket_received_short") }}</div>
+        <div class="span4 text-right"><span class="badge badge-info">{{ playerscount }}</span> {{ i18n.getMessage("transfermarket_players_short") }} &nbsp; <span class="badge">{{ offers|length + directoffers_received|length }}</span> {{ i18n.getMessage("transfermarket_received_short") }}</div>
     </div>
 </div>
 

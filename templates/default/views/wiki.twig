@@ -372,7 +372,7 @@
 
     <h4>Übersicht der Angebote</h4>
     <p>
-        Im Transfermarkt-Reiter für Angebote sowie unter <a href="{{ env.getInternalUrl("transferoffers") }}">Transferangebote</a> findest du empfangene und gesendete direkte Angebote. Marktgebote, eigene Transfers und abgeschlossene Wechsel werden getrennt dargestellt.
+        Im Transfermarkt-Reiter <a href="{{ env.getInternalUrl("transfermarket", "tab=offers") }}">Meine Angebote</a> findest du empfangene und gesendete direkte Angebote. Marktgebote, eigene Transfers und abgeschlossene Wechsel werden getrennt dargestellt.
     </p>
 
     <h4>Transferliste und unverkäufliche Spieler</h4>
@@ -387,8 +387,8 @@
 
     <div class="btn-group">
         <a class="btn btn-small" href="{{ env.getInternalUrl("transfermarket") }}">Transfermarkt</a>
-        <a class="btn btn-small" href="{{ env.getInternalUrl("transferoffers") }}">Transferangebote</a>
-        <a class="btn btn-small" href="{{ env.getInternalUrl("mybids") }}">Meine Gebote</a>
+        <a class="btn btn-small" href="{{ env.getInternalUrl("transfermarket", "tab=offers") }}">Meine Angebote</a>
+        <a class="btn btn-small" href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=sent") }}">Meine Gebote</a>
         <a class="btn btn-small" href="{{ env.getInternalUrl("mywatchlist") }}">Merkliste</a>
     </div>
 

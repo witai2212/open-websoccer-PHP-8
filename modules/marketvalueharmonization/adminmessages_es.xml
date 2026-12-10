@@ -3,4 +3,10 @@
 <messages>
     <message id="market_value_harmonization_navlabel">Armonizar los valores de mercado</message>
     <message id="market_value_harmonization_title">Armonizar los valores de mercado</message>
+    <message id="settings_label_market_value_quality_exponent">Valor de mercado: pendiente de la curva de calidad</message>
+    <message id="settings_label_market_value_quality_exponent_help">Más alto = jugadores medios más baratos, las estrellas siguen caras. Por defecto 7.7, permitido de 3 a 12.</message>
+    <message id="settings_label_market_value_daily_step_percent">Valor de mercado: ajuste diario (%)</message>
+    <message id="settings_label_market_value_daily_step_percent_help">Parte de la diferencia con el valor objetivo que se ajusta cada día. 0 = desactivado, 100 = inmediato.</message>
+    <message id="settings_label_market_value_daily_batch_size">Valor de mercado: jugadores por ejecución</message>
+    <message id="settings_label_market_value_daily_batch_size_help">Tamaño del lote por ejecución del cron. Reducir si se agota el tiempo.</message>
 </messages>

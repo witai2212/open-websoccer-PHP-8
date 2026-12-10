@@ -3,4 +3,10 @@
 <messages>
     <message id="market_value_harmonization_navlabel">Harmonise market values</message>
     <message id="market_value_harmonization_title">Harmonise market values</message>
+    <message id="settings_label_market_value_quality_exponent">Market value: steepness of quality curve</message>
+    <message id="settings_label_market_value_quality_exponent_help">Higher = average players cheaper, stars stay expensive. Default 7.7, allowed 3 to 12.</message>
+    <message id="settings_label_market_value_daily_step_percent">Market value: adjustment per day (%)</message>
+    <message id="settings_label_market_value_daily_step_percent_help">Share of the gap to the target value by which a market value moves each day. 0 = off, 100 = immediately.</message>
+    <message id="settings_label_market_value_daily_batch_size">Market value: players per run</message>
+    <message id="settings_label_market_value_daily_batch_size_help">Batch size per cron run. Reduce it if timeouts occur.</message>
 </messages>

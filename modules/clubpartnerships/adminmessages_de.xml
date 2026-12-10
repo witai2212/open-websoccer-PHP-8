@@ -31,7 +31,7 @@
   <message id="settings_label_club_partnership_cpu_offer_chance">Chance auf CPU-Partnerangebot</message>
   <message id="settings_label_club_partnership_cpu_offer_chance_help">Prozentchance je verarbeitetem Spieltag und aktiver gemischter Partnerschaft.</message>
 
-    <message id="clubpartnerships_parent">Mutterverein</message>
+    <message id="clubpartnerships_parent">Mutter-/Partnerverein</message>
     <message id="clubpartnerships_partner">Partnerverein</message>
     <message id="clubpartnerships_status">Status</message>
     <message id="clubpartnerships_effects">Effekte</message>

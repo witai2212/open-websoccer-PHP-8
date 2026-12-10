@@ -89,6 +89,66 @@ class BankAccountDataService {
     }
     
     /**
+     * CM23 Task 1213: Splits the account statements of a team into pages which contain complete days only.
+     * A page takes further days until it has at least the specified number of entries.
+     * Days are computed in PHP, so that they match the time zone of the displayed dates.
+     *
+     * @param WebSoccer $websoccer Application context.
+     * @param DbConnection $db DB connection.
+     * @param int $teamId ID of team
+     * @param int $minEntriesPerPage number of entries after which a new page starts (at the next day).
+     * @return array list of pages (latest first), each with keys from and to (timestamps, inclusive).
+     */
+    public static function getAccountStatementDayPages(WebSoccer $websoccer, DbConnection $db, $teamId, $minEntriesPerPage) {
+        $result = $db->querySelect("datum", $websoccer->getConfig("db_prefix") . "_konto", "verein_id = %d ORDER BY datum DESC", (int) $teamId);
+        
+        $pages = array();
+        $current = -1;
+        $entries = 0;
+        $lastDay = null;
+        while ($row = $result->fetch_array()) {
+            $timestamp = (int) $row["datum"];
+            $day = date("Y-m-d", $timestamp);
+            if ($current < 0 || ($day !== $lastDay && $entries >= $minEntriesPerPage)) {
+                $current++;
+                $entries = 0;
+                $pages[$current] = array("from" => $timestamp, "to" => $timestamp);
+            }
+            $pages[$current]["from"] = $timestamp;
+            $entries++;
+            $lastDay = $day;
+        }
+        $result->free();
+        
+        return $pages;
+    }
+    
+    /**
+     * CM23 Task 1213: Provides all account statements of a team within a period (timestamps inclusive), latest first.
+     *
+     * @return array list of account statements.
+     */
+    public static function getAccountStatementsOfTeamInPeriod(WebSoccer $websoccer, DbConnection $db, $teamId, $from, $to) {
+        $columns = array();
+        $columns["absender"] = "sender";
+        $columns["betrag"] = "amount";
+        $columns["datum"] = "date";
+        $columns["verwendung"] = "subject";
+        
+        $result = $db->querySelect($columns, $websoccer->getConfig("db_prefix") . "_konto",
+            "verein_id = %d AND datum >= %d AND datum <= %d ORDER BY datum DESC, id DESC",
+            array((int) $teamId, (int) $from, (int) $to));
+        
+        $statements = array();
+        while ($statement = $result->fetch_array()) {
+            $statements[] = $statement;
+        }
+        $result->free();
+        
+        return $statements;
+    }
+    
+    /**
      * Credits specified amount to team's account (GIVING money).
      *
      * @param WebSoccer $websoccer Application context.

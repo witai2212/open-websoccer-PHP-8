@@ -76,6 +76,7 @@
     
     <message id="match_ticketrevenue_sender">Sales</message>
     <message id="match_ticketrevenue_subject">Ticket sales</message>
+    <message id="match_ticketrevenue_friendly_subject">Ticket sales friendly match (50%)</message>
     
     <message id="match_sponsorpayment_subject">Sponsor bonus</message>
     
@@ -156,4 +157,48 @@
     <message id="matchanalytics_trend_stable">stable</message>
     <message id="matchanalytics_no_player_data">No player data available.</message>
 
+    <message id="schedcal_view_calendar">Calendar</message>
+    <message id="schedcal_view_list">List</message>
+    <message id="schedcal_today">Today</message>
+    <message id="schedcal_previous">Previous month</message>
+    <message id="schedcal_next">Next month</message>
+    <message id="schedcal_filter">Show</message>
+    <message id="schedcal_league">League</message>
+    <message id="schedcal_cup">Cup and international</message>
+    <message id="schedcal_friendly">Friendlies</message>
+    <message id="schedcal_camp">Training camp</message>
+    <message id="schedcal_youth">Youth</message>
+    <message id="schedcal_construction">Construction</message>
+    <message id="schedcal_transfer">Transfer auctions</message>
+    <message id="schedcal_hints">Free days</message>
+    <message id="schedcal_home">H</message>
+    <message id="schedcal_away">A</message>
+    <message id="schedcal_request">Request open</message>
+    <message id="schedcal_request_title">Open friendly match request</message>
+    <message id="schedcal_camp_until">%s until %s</message>
+    <message id="schedcal_stadium_done">Stadium extension completed</message>
+    <message id="schedcal_building_done">%s completed</message>
+    <message id="schedcal_auction_end">Auction ends: %s</message>
+    <message id="schedcal_hint_friendly">Offer a friendly match</message>
+    <message id="schedcal_hint_camp">Book a training camp from here (up to %s days)</message>
+    <message id="schedcal_live">Live</message>
+    <message id="schedcal_month_1">January</message>
+    <message id="schedcal_month_2">February</message>
+    <message id="schedcal_month_3">March</message>
+    <message id="schedcal_month_4">April</message>
+    <message id="schedcal_month_5">May</message>
+    <message id="schedcal_month_6">June</message>
+    <message id="schedcal_month_7">July</message>
+    <message id="schedcal_month_8">August</message>
+    <message id="schedcal_month_9">September</message>
+    <message id="schedcal_month_10">October</message>
+    <message id="schedcal_month_11">November</message>
+    <message id="schedcal_month_12">December</message>
+    <message id="schedcal_weekday_1">Mon</message>
+    <message id="schedcal_weekday_2">Tue</message>
+    <message id="schedcal_weekday_3">Wed</message>
+    <message id="schedcal_weekday_4">Thu</message>
+    <message id="schedcal_weekday_5">Fri</message>
+    <message id="schedcal_weekday_6">Sat</message>
+    <message id="schedcal_weekday_7">Sun</message>
 </messages>

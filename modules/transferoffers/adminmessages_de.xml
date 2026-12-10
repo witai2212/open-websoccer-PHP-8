@@ -12,4 +12,5 @@
 	
 	<message id="transferoffer_approval_success">Der Transfer wurde erfolgreich durchgeführt.</message> 
     <message id="transferoffers_offer_cancellation_notfound">Das Angebot wurde entweder gelöscht oder bereits durchgeführt.</message>
+    <message id="transferoffer_approval_not_allowed">Der Transfer ist derzeit nicht zulässig (Leihe, Transferblockade, Vorvertrag oder zu geringes Budget des Käufers).</message>
 </messages>

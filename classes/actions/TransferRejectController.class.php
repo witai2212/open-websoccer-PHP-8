@@ -65,6 +65,12 @@ class TransferRejectController implements IActionController {
 		
 		// get player name for notification
 		$player = PlayersDataService::getPlayerById($this->_websoccer, $this->_db, $offer["spieler_id"]);
+		
+		// only the player's current club may reject the offer
+		if (!$player || (int) $clubId < 1 || (int) $player["team_id"] !== (int) $clubId) {
+			throw new Exception($this->_i18n->getMessage("transferoffers_offer_cancellation_notfound"));
+		}
+		
 		if ($player["player_pseudonym"]) {
 			$playerName = $player["player_pseudonym"];
 		} else {
@@ -91,7 +97,7 @@ class TransferRejectController implements IActionController {
 		// show success message
 		$this->_websoccer->addFrontMessage(new FrontMessage(MESSAGE_TYPE_SUCCESS, $this->_i18n->getMessage("transferoffers_offer_reject_success"), ""));
 		
-		return "myoffers";
+		return "transfermarket";
 	}
 	
 }

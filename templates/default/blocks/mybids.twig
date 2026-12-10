@@ -36,7 +36,7 @@
 			<td>
 				<!--<a class="btn btn-mini" href="?page=mybids&id={{ bid.player_id }}&action=withdraw-bid"><i class="icon-trash"></i>&nbsp;</i> {{ i18n.getMessage("transferoffers_offer_withdraw") }}</a>-->
 				
-				<form action="?page=mybids&action=withdraw-bid" class="form-inline" method="post">
+				<form action="{{ env.getInternalUrl("transfermarket", "tab=offers&action=withdraw-bid") }}" class="form-inline" method="post">
 					<button type="submit" class="btn btn-mini"><i class="icon-trash"></i> {{ i18n.getMessage("transferoffers_offer_withdraw") }}</button>
 					
 					<input type="hidden" name="id" value="{{ bid.player_id }}" />

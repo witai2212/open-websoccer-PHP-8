@@ -1,8 +1,16 @@
+{% import "macros/clublogo.twig" as clublogo %}
 <h4>{{ i18n.getMessage("next_match_block_title") }}</h4>
 {% if match_date is defined %}
 <div class="row">
 	<div class="span4">
 		<p><em>{{ env.getFormattedDatetime(match_date) }} | {{ i18n.getMessage("matchtype_" ~ match_type) }}</em></p>
+		{% if (match_home_picture is defined and match_home_picture|length > 0) or (match_guest_picture is defined and match_guest_picture|length > 0) %}
+		<div class="office-match-logos" style="display: flex; align-items: center; gap: 14px; margin-bottom: 8px;">
+			<a href="{{ env.getInternalUrl("team", "id=" ~ match_home_id) }}" style="display: inline-block; width: 56px; text-align: center;">{{ clublogo.logo(match_home_picture|default(''), 56, match_home_name) }}</a>
+			<span class="muted" style="font-weight: bold;">vs.</span>
+			<a href="{{ env.getInternalUrl("team", "id=" ~ match_guest_id) }}" style="display: inline-block; width: 56px; text-align: center;">{{ clublogo.logo(match_guest_picture|default(''), 56, match_guest_name) }}</a>
+		</div>
+		{% endif %}
 		<p><strong><a href="{{ env.getInternalUrl("team", "id=" ~ match_home_id) }}">{{ match_home_name }}</a> 
 			{% if match_home_formation_id %}
 				<i class="icon-check-sign wstooltip" title="{{ i18n.getMessage("formation_submitted_tooltip") }}"></i>
@@ -25,7 +33,7 @@
 		<table class="table">
 		{% for previousMatch in previous_matches %}
 			<tr>
-				<td>{{ previousMatch.home_team }} - {{ previousMatch.guest_team }}</td>
+				<td>{{ clublogo.logo(previousMatch.home_team_picture|default(''), 16, previousMatch.home_team) }} {{ previousMatch.home_team }} - {{ clublogo.logo(previousMatch.guest_team_picture|default(''), 16, previousMatch.guest_team) }} {{ previousMatch.guest_team }}</td>
 				<td><a href="{{ env.getInternalUrl("match", "id=" ~ previousMatch.id) }}">{{ previousMatch.home_goals }} - {{ previousMatch.guest_goals }}</a></td>
 			</tr>
 		{% endfor %}

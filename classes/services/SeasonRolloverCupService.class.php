@@ -5,6 +5,7 @@
   CM23 Task 1002 | 24.08.2026 | Revision 2
   CM23 Task 1106 | 11.10.2026 | Revision 3 (exactly 64 UEFA teams, checked before deleting)
   CM23 Task 1107 | 11.10.2026 | Revision 4 (complete cleanup of old cup state)
+  CM23 Spielplan 2 Saisons | 08.12.2026 | Revision 5 (Wochentag je Wettbewerb, nationaler Pokal gestaffelt)
 
 ******************************************************/
 
@@ -133,8 +134,21 @@ class SeasonRolloverCupService {
         $cupName,
         $firstRoundTimestamp,
         $finalTimestamp,
-        array $blackoutTimestamps = array()
+        array $blackoutTimestamps = array(),
+        $allowedWeekdays = null,
+        $kickoffHour = null,
+        $kickoffMinute = null
     ) {
+        // Spielplan 2 Saisons: ohne Angabe Wochentag und Anstoßzeit des ersten Termins übernehmen
+        if (!is_array($allowedWeekdays) || !count($allowedWeekdays)) {
+            $allowedWeekdays = array((int) date('N', (int) $firstRoundTimestamp));
+        }
+        if ($kickoffHour === null) {
+            $kickoffHour = (int) date('G', (int) $firstRoundTimestamp);
+            $kickoffMinute = (int) date('i', (int) $firstRoundTimestamp);
+        }
+        $kickoffMinute = ($kickoffMinute === null) ? 0 : (int) $kickoffMinute;
+
         $cupId = CupsDataService::getCupIdByName($websoccer, $db, (string) $cupName);
 
         if (!$cupId) {
@@ -163,7 +177,10 @@ class SeasonRolloverCupService {
             (int) $firstRoundTimestamp,
             (int) $finalTimestamp,
             count($rounds),
-            $blackoutTimestamps
+            $blackoutTimestamps,
+            $allowedWeekdays,
+            (int) $kickoffHour,
+            (int) $kickoffMinute
         );
 
         $updatedRounds = array();
@@ -176,8 +193,8 @@ class SeasonRolloverCupService {
                 $secondLegTimestamp = SeasonRolloverScheduleService::addDays(
                     $firstLegTimestamp,
                     7,
-                    SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
-                    SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
+                    (int) $kickoffHour,
+                    (int) $kickoffMinute
                 );
 
                 if (isset($roundDates[$index + 1]) && $secondLegTimestamp >= (int) $roundDates[$index + 1]) {
@@ -200,9 +217,9 @@ class SeasonRolloverCupService {
             $updatedRounds[] = array(
                 'round_id' => (int) $round['id'],
                 'round_name' => (string) $round['name'],
-                'first_date' => SeasonRolloverScheduleService::formatGermanDate($firstLegTimestamp) . ' 20:00',
+                'first_date' => SeasonRolloverScheduleService::formatGermanDate($firstLegTimestamp) . ' ' . date('H:i', $firstLegTimestamp),
                 'second_date' => $secondLegTimestamp > 0
-                    ? SeasonRolloverScheduleService::formatGermanDate($secondLegTimestamp) . ' 20:00'
+                    ? SeasonRolloverScheduleService::formatGermanDate($secondLegTimestamp) . ' ' . date('H:i', $secondLegTimestamp)
                     : '',
                 'finalround' => !empty($round['finalround']) ? 1 : 0
             );
@@ -223,13 +240,24 @@ class SeasonRolloverCupService {
             $countries = array();
         }
 
+        // Spielplan 2 Saisons: nationaler Pokal freitags, Anstoßzeit je Land gestaffelt
         $firstCupTuesdayTimestamp = SeasonRolloverScheduleService::nextWeekday(
             (int) $firstCupTuesdayTimestamp,
-            2,
+            SeasonRolloverScheduleService::WEEKDAY_NATIONAL_CUP,
             SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
             SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
         );
         $firstDate = SeasonRolloverScheduleService::formatGermanDate($firstCupTuesdayTimestamp);
+
+        $kickoffPlanInput = array();
+        foreach ($countries as $country) {
+            $countryName = isset($country['name']) ? trim((string) $country['name']) : '';
+            $countryTeams = self::getLargestPowerOfTwo(isset($country['teams']) ? (int) $country['teams'] : 0);
+            if ($countryName !== '' && $countryTeams >= 8) {
+                $kickoffPlanInput[] = array('name' => $countryName, 'teams' => $countryTeams);
+            }
+        }
+        $kickoffPlan = SeasonRolloverScheduleService::buildNationalCupKickoffPlan($kickoffPlanInput);
 
         $createdCups = array();
         $skippedCountries = array();
@@ -265,6 +293,8 @@ class SeasonRolloverCupService {
             }
 
             $rounds = self::getRoundsForTeamCount($cupTeams);
+            $kickoffHour = isset($kickoffPlan[$land]) ? (int) $kickoffPlan[$land] : SeasonRolloverScheduleService::CUP_KICKOFF_HOUR;
+            $countryFirstRound = SeasonRolloverScheduleService::addDays($firstCupTuesdayTimestamp, 0, $kickoffHour, 0);
 
             CupsDataService::generateNationalCup(
                 $websoccer,
@@ -272,8 +302,8 @@ class SeasonRolloverCupService {
                 $land,
                 $rounds,
                 $firstDate,
-                SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
-                SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
+                $kickoffHour,
+                0
             );
 
             $scheduledRounds = array();
@@ -287,9 +317,12 @@ class SeasonRolloverCupService {
                     $websoccer,
                     $db,
                     $land,
-                    $firstCupTuesdayTimestamp,
+                    $countryFirstRound,
                     (int) $nationalCupFinalTimestamp,
-                    $blackouts
+                    $blackouts,
+                    array(SeasonRolloverScheduleService::WEEKDAY_NATIONAL_CUP),
+                    $kickoffHour,
+                    0
                 );
             }
 
@@ -297,9 +330,10 @@ class SeasonRolloverCupService {
                 'country' => $land,
                 'teams' => $cupTeams,
                 'rounds' => $rounds,
+                'kickoff' => sprintf('%02d:00', $kickoffHour),
                 'scheduled_rounds' => $scheduledRounds,
                 'final_date' => (int) $nationalCupFinalTimestamp > 0
-                    ? SeasonRolloverScheduleService::formatGermanDate((int) $nationalCupFinalTimestamp) . ' 20:00'
+                    ? SeasonRolloverScheduleService::formatGermanDate((int) $nationalCupFinalTimestamp) . ' ' . sprintf('%02d:00', $kickoffHour)
                     : ''
             );
         }
@@ -492,10 +526,10 @@ class SeasonRolloverCupService {
         );
 
         $clFinal = (int) $nationalCupFinalTimestamp > 0
-            ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, 3)
+            ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, SeasonRolloverScheduleService::WEEKDAY_CHAMPIONS_LEAGUE)
             : 0;
         $ulFinal = (int) $nationalCupFinalTimestamp > 0
-            ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, 4)
+            ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, SeasonRolloverScheduleService::WEEKDAY_EURO_LEAGUE)
             : 0;
 
         $results[] = self::generateEuropeanCup(
@@ -522,7 +556,7 @@ class SeasonRolloverCupService {
             $libStart = ((int) $firstLibertadoresTimestamp > 0)
                 ? SeasonRolloverScheduleService::nextWeekday(
                     (int) $firstLibertadoresTimestamp,
-                    2,
+                    SeasonRolloverScheduleService::WEEKDAY_CHAMPIONS_LEAGUE,
                     SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
                     SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
                 )
@@ -538,10 +572,10 @@ class SeasonRolloverCupService {
                 : $ulStart;
 
             $libFinal = (int) $nationalCupFinalTimestamp > 0
-                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, 2)
+                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, SeasonRolloverScheduleService::WEEKDAY_CHAMPIONS_LEAGUE)
                 : 0;
             $sudFinal = (int) $nationalCupFinalTimestamp > 0
-                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, 4)
+                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, SeasonRolloverScheduleService::WEEKDAY_EURO_LEAGUE)
                 : 0;
 
             $results[] = self::generateConmebolCup(
@@ -565,12 +599,12 @@ class SeasonRolloverCupService {
         if (class_exists('ConcacafDataService') && (int) $firstConcacafTimestamp > 0) {
             $concacafStart = SeasonRolloverScheduleService::nextWeekday(
                 (int) $firstConcacafTimestamp,
-                2,
+                SeasonRolloverScheduleService::WEEKDAY_EURO_LEAGUE,
                 SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
                 SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
             );
             $concacafFinal = (int) $nationalCupFinalTimestamp > 0
-                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, 2)
+                ? SeasonRolloverScheduleService::getInternationalCupFinalTimestamp((int) $nationalCupFinalTimestamp, SeasonRolloverScheduleService::WEEKDAY_EURO_LEAGUE)
                 : 0;
 
             $results[] = self::generateConcacafCupIfReady(

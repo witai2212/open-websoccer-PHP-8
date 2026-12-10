@@ -660,6 +660,9 @@ class TransfermarketDataService {
 		// delete old bids
 		$db->queryDelete($websoccer->getConfig('db_prefix') . '_transfer_angebot', 'spieler_id = %d', $player['player_id']);
 		
+		// direct offers to the former club cannot be accepted any more
+		DirectTransfersDataService::deleteOrphanedOffers($websoccer, $db, $player['player_id']);
+		
 		// award badges only for human users
 		if (!empty($bid['user_id'])) {
 			self::awardUserForTrades($websoccer, $db, $bid['user_id']);

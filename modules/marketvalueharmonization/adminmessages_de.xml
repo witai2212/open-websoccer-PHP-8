@@ -3,4 +3,10 @@
 <messages>
     <message id="market_value_harmonization_navlabel">Marktwerte harmonisieren</message>
     <message id="market_value_harmonization_title">Marktwerte harmonisieren</message>
+    <message id="settings_label_market_value_quality_exponent">Marktwert: Steilheit der Qualitätskurve</message>
+    <message id="settings_label_market_value_quality_exponent_help">Höher = mittlere Spieler günstiger, Stars bleiben teuer. Standard 7.7, erlaubt 3 bis 12.</message>
+    <message id="settings_label_market_value_daily_step_percent">Marktwert: Anpassung pro Tag (%)</message>
+    <message id="settings_label_market_value_daily_step_percent_help">Anteil der Differenz zum Zielwert, um den sich ein Marktwert täglich bewegt. 0 = aus, 100 = sofort.</message>
+    <message id="settings_label_market_value_daily_batch_size">Marktwert: Spieler je Lauf</message>
+    <message id="settings_label_market_value_daily_batch_size_help">Paketgröße je Cron-Lauf. Bei Zeitüberschreitungen verkleinern.</message>
 </messages>

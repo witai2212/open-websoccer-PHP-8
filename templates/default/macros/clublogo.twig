@@ -1,0 +1,6 @@
+{# Club logo, rendered only if a logo has been uploaded (uploads/club/<verein.bild>). #}
+{% macro logo(picture, size = 20, name = '', cssClass = '') %}
+	{%- if picture is not null and picture|length > 0 -%}
+		<img src="{{ env.getConfig("context_root") }}/uploads/club/{{ picture }}" class="club-logo {{ cssClass }}" style="max-width: {{ size }}px; max-height: {{ size }}px; vertical-align: middle;" alt="{{ name }}" title="{{ name }}" loading="lazy" />
+	{%- endif -%}
+{% endmacro %}

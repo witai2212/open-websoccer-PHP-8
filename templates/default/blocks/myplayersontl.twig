@@ -17,7 +17,7 @@
 			<td><a href="?page=player&id={{player.id }}">{{ player.vorname }} {{ player.nachname }}</a></td>
 			<td>{{ player.position_main }} ({{ player.position_second }})</td>
 			<td>{{ player.marktwert|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td>
-			<td><a class="btn btn-mini" href="?page=myoffers&id={{ player.id }}&action=remove-player-from-transfermarket"><i class="icon-trash"></i>&nbsp;</i> {{ i18n.getMessage("mywatchlist_delete") }}</a></td>
+			<td><a class="btn btn-mini" href="{{ env.getInternalUrl("transfermarket", "tab=offers&id=" ~ player.id ~ "&action=remove-player-from-transfermarket") }}"><i class="icon-trash"></i>&nbsp;</i> {{ i18n.getMessage("mywatchlist_delete") }}</a></td>
 		</tr>	
 	
 	{% endfor %}

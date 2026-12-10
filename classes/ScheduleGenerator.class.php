@@ -452,14 +452,15 @@ class ScheduleGenerator {
 	        $homeTeamId = (int) $clubs[0];
 	        $guestTeamId = (int) $clubs[1];
 	        
-	        // Task 1002: national cup matches are evening fixtures at 20:00.
+	        // Spielplan 2 Saisons: Termin und Anstoßzeit kommen aus der Pokalrunde (freitags, je Land gestaffelt).
 	        $matchTimestamp = $baseTimestamp;
 	        
 	        if (class_exists('SeasonRolloverScheduleService')
 	            && SeasonRolloverScheduleService::teamsHaveMatchOnDay($website, $db, array($homeTeamId, $guestTeamId), $matchTimestamp)) {
+	            // Ausweichtermin behält die Anstoßzeit der Runde
 	            $kickoffSlots = array(array(
-	                SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
-	                SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
+	                (int) date('G', $baseTimestamp),
+	                (int) date('i', $baseTimestamp)
 	            ));
 	            try {
 	                $matchTimestamp = SeasonRolloverScheduleService::findAvailableTimestampForTeams(

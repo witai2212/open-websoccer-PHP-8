@@ -76,6 +76,7 @@
     
     <message id="match_ticketrevenue_sender">Vendas</message>
     <message id="match_ticketrevenue_subject">Venda de bilhetes</message>
+    <message id="match_ticketrevenue_friendly_subject">Venda de bilhetes jogo amigável (50%)</message>
     
     <message id="match_sponsorpayment_subject">Prémio do patrocinador</message>
     
@@ -156,4 +157,48 @@
     <message id="matchanalytics_trend_stable">estável</message>
     <message id="matchanalytics_no_player_data">Não existem dados de jogadores disponíveis.</message>
 
+    <message id="schedcal_view_calendar">Calendário</message>
+    <message id="schedcal_view_list">Lista</message>
+    <message id="schedcal_today">Hoje</message>
+    <message id="schedcal_previous">Mês anterior</message>
+    <message id="schedcal_next">Próximo mês</message>
+    <message id="schedcal_filter">Mostrar</message>
+    <message id="schedcal_league">Liga</message>
+    <message id="schedcal_cup">Taça e internacional</message>
+    <message id="schedcal_friendly">Amigáveis</message>
+    <message id="schedcal_camp">Estágio</message>
+    <message id="schedcal_youth">Juvenis</message>
+    <message id="schedcal_construction">Obras</message>
+    <message id="schedcal_transfer">Leilões de transferência</message>
+    <message id="schedcal_hints">Dias livres</message>
+    <message id="schedcal_home">C</message>
+    <message id="schedcal_away">F</message>
+    <message id="schedcal_request">Pedido aberto</message>
+    <message id="schedcal_request_title">Pedido de amigável aberto</message>
+    <message id="schedcal_camp_until">%s até %s</message>
+    <message id="schedcal_stadium_done">Ampliação do estádio concluída</message>
+    <message id="schedcal_building_done">%s: obra concluída</message>
+    <message id="schedcal_auction_end">Fim do leilão: %s</message>
+    <message id="schedcal_hint_friendly">Oferecer um jogo amigável</message>
+    <message id="schedcal_hint_camp">Reservar um estágio a partir daqui (até %s dias)</message>
+    <message id="schedcal_live">Ao vivo</message>
+    <message id="schedcal_month_1">Janeiro</message>
+    <message id="schedcal_month_2">Fevereiro</message>
+    <message id="schedcal_month_3">Março</message>
+    <message id="schedcal_month_4">Abril</message>
+    <message id="schedcal_month_5">Maio</message>
+    <message id="schedcal_month_6">Junho</message>
+    <message id="schedcal_month_7">Julho</message>
+    <message id="schedcal_month_8">Agosto</message>
+    <message id="schedcal_month_9">Setembro</message>
+    <message id="schedcal_month_10">Outubro</message>
+    <message id="schedcal_month_11">Novembro</message>
+    <message id="schedcal_month_12">Dezembro</message>
+    <message id="schedcal_weekday_1">Seg</message>
+    <message id="schedcal_weekday_2">Ter</message>
+    <message id="schedcal_weekday_3">Qua</message>
+    <message id="schedcal_weekday_4">Qui</message>
+    <message id="schedcal_weekday_5">Sex</message>
+    <message id="schedcal_weekday_6">Sáb</message>
+    <message id="schedcal_weekday_7">Dom</message>
 </messages>

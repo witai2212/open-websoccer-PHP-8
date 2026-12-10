@@ -11,4 +11,16 @@
     
     <message id="news_block_title">Notícias</message>
     
+    <message id="news_filter_all">Todas</message>
+    <message id="news_category_derby">Clássico</message>
+    <message id="news_category_crisis">Crise</message>
+    <message id="news_category_fans">Adeptos</message>
+    <message id="news_category_player">Jogador</message>
+    <message id="news_category_transfer">Transferência</message>
+    <message id="news_category_award">Prémio</message>
+    <message id="news_category_club">Clube</message>
+    <message id="news_category_victory">Sucesso</message>
+    <message id="news_category_general">Geral</message>
+    <message id="news_back_to_overview">Voltar à lista</message>
+
 </messages>

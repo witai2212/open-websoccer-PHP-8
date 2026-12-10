@@ -10,7 +10,7 @@
     <message id="team_details_tab_players">Kader</message>
     
     <message id="team_details_manager">Manager</message>
-    <message id="team_details_parent_club">Mutterverein</message>
+    <message id="team_details_parent_club">Mutter-/Partnerverein</message>
     <message id="team_details_affiliate_clubs">Partnervereine</message>
     <message id="team_details_parent_club_suspended">pausiert</message>
     <message id="parentclub_suspended_reason_same_division">Divisionskonflikt</message>

@@ -132,7 +132,7 @@
 			{% for camp in camps %}
 				<tr>
 					<td><p>{{ camp.name }} ({{ camp.country }})</p>
-					<p><a href="{{ env.getInternalUrl("camp-details", "id=" ~ camp.id) }}" class="btn"><i class="icon-hand-right"></i> {{ i18n.getMessage("button_choose") }}</a></p></td>
+					<p><a href="{{ env.getInternalUrl("camp-details", "id=" ~ camp.id ~ (env.getRequestParameter("start_date") ? "&start_date=" ~ env.getRequestParameter("start_date")|url_encode : "")) }}" class="btn"><i class="icon-hand-right"></i> {{ i18n.getMessage("button_choose") }}</a></p></td>
 					<td>{{ i18n.getMessage("trainingcamp_type_" ~ camp.camp_type) }}</td>
 					<td>{{ camp.costs|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td>
 					<td>{{ camp.effect_strength }}</td>

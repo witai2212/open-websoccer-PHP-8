@@ -9,3 +9,6 @@ update/cm23_punkt17a_ligagroessen_vor_saisonende.sql
 update/cm23_punkt15_oberliga_auf_abstieg.sql
 update/cm23_punkt14_achievement_unique.sql
 update/cm23_punkt11_age_from_birthday.sql
+update/cm23_punkt25a_ligen_arg_usa_vor_saisonende.sql
+update/cm23_punkt25b_ligen_arg_usa_nach_saisonende.sql
+update/cm23_punkt26_db_aufraeumen.sql

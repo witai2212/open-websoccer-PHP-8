@@ -69,9 +69,11 @@ class MatchesDataService {
 		$columns['HOME.id'] = 'match_home_id';
 		$columns['HOME.name'] = 'match_home_name';
 		$columns['HOME_F.id'] = 'match_home_formation_id';
+		$columns['HOME.bild'] = 'match_home_picture';
 		$columns['GUEST.id'] = 'match_guest_id';
 		$columns['GUEST.name'] = 'match_guest_name';
 		$columns['GUEST_F.id'] = 'match_guest_formation_id';
+		$columns['GUEST.bild'] = 'match_guest_picture';
 
 		$matchinfos = $db->queryCachedSelect($columns, $fromTable, $whereCondition, $parameters, 1);
 
@@ -262,6 +264,8 @@ class MatchesDataService {
 		$columns['HOME.name'] = 'match_home_name';
 		$columns['GUEST.id'] = 'match_guest_id';
 		$columns['GUEST.name'] = 'match_guest_name';
+		$columns['HOME.bild'] = 'match_home_picture';
+		$columns['GUEST.bild'] = 'match_guest_picture';
 		$columns['M.home_tore'] = 'match_goals_home';
 		$columns['M.gast_tore'] = 'match_goals_guest';
 
@@ -287,7 +291,9 @@ class MatchesDataService {
 		// select
 		$columns['M.id'] = 'id';
 		$columns['HOME.name'] = 'home_team';
+		$columns['HOME.bild'] = 'home_team_picture';
 		$columns['GUEST.name'] = 'guest_team';
+		$columns['GUEST.bild'] = 'guest_team_picture';
 		$columns['M.home_tore'] = 'home_goals';
 		$columns['M.gast_tore'] = 'guest_goals';
 

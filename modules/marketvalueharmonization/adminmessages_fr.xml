@@ -3,4 +3,10 @@
 <messages>
     <message id="market_value_harmonization_navlabel">Harmoniser les valeurs marchandes</message>
     <message id="market_value_harmonization_title">Harmoniser les valeurs marchandes</message>
+    <message id="settings_label_market_value_quality_exponent">Valeur marchande : pente de la courbe de qualité</message>
+    <message id="settings_label_market_value_quality_exponent_help">Plus élevé = joueurs moyens moins chers, les stars restent chères. Par défaut 7.7, autorisé de 3 à 12.</message>
+    <message id="settings_label_market_value_daily_step_percent">Valeur marchande : ajustement par jour (%)</message>
+    <message id="settings_label_market_value_daily_step_percent_help">Part de l'écart avec la valeur cible ajustée chaque jour. 0 = désactivé, 100 = immédiat.</message>
+    <message id="settings_label_market_value_daily_batch_size">Valeur marchande : joueurs par exécution</message>
+    <message id="settings_label_market_value_daily_batch_size_help">Taille du lot par exécution du cron. À réduire en cas de dépassement de délai.</message>
 </messages>

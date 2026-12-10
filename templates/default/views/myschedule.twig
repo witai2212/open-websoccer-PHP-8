@@ -7,6 +7,15 @@
 
 {% block page_content %}
 
-{% include 'blocks/results-list.twig' %}
+<ul class="nav nav-tabs">
+	<li{% if scheduleView == "calendar" %} class="active"{% endif %}><a href="{{ env.getInternalUrl("myschedule") }}"><i class="icon-calendar"></i> {{ i18n.getMessage("schedcal_view_calendar") }}</a></li>
+	<li{% if scheduleView == "list" %} class="active"{% endif %}><a href="{{ env.getInternalUrl("myschedule", "view=list") }}"><i class="icon-list"></i> {{ i18n.getMessage("schedcal_view_list") }}</a></li>
+</ul>
+
+{% if scheduleView == "calendar" %}
+	{% include 'blocks/schedule-calendar.twig' %}
+{% else %}
+	{% include 'blocks/results-list.twig' %}
+{% endif %}
 
 {% endblock %}

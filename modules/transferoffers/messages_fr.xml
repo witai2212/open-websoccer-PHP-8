@@ -105,4 +105,8 @@
     <message id="transferoffer_partner_cpu_accepted">Le club partenaire contrôlé par l'IA a accepté l'offre. Le transfert a été effectué immédiatement.</message>
     <message id="transferoffer_partner_cpu_rejected">Le club partenaire contrôlé par l'IA a refusé l'offre. Un message contenant la décision a été envoyé.</message>
     <message id="transferoffer_partner_cpu_rejection_reason">L'offre ne correspond pas à la planification actuelle de l'effectif et de la valeur marchande du club partenaire.</message>
+    <message id="transferoffer_err_precontract">%s a un précontrat ou une offre de précontrat en cours. Un transfert direct n’est donc pas possible.</message>
+    <message id="transferoffer_accept_err_buyer_budget">%s ne peut pas payer actuellement l’indemnité proposée. L’offre ne peut donc pas être acceptée.</message>
+    <message id="transferoffers_player_listed">Sur la liste des transferts</message>
+    <message id="transferoffers_player_listed_hint">L’offre directe ne peut pas être acceptée tant que le joueur est sur la liste des transferts.</message>
 </messages>

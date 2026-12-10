@@ -1,4 +1,5 @@
 {% extends "box.twig" %}
+{% import "macros/clublogo.twig" as clublogo %}
 
 {% block box_title %}
 {{ i18n.getMessage('news_block_title') }}
@@ -6,11 +7,14 @@
 
 {% block box_content %}
 
+{% set newsHasLogos = topnews_has_logos is defined and topnews_has_logos %}
 <ul class="unstyled">
 	{% for article in topnews %}
-		<li><small>{{ article.date }}</small> <a href="{{ env.getInternalUrl("news-details", "id=" ~ article.id) }}">{{ article.title }}</a></li>
+		<li style="display: flex; align-items: center; gap: 6px; padding: 3px 0;">
+			{% if newsHasLogos %}<span style="display: inline-flex; gap: 2px; min-width: 42px;">{% for club in article.clubs|default([]) %}{{ clublogo.logo(club.picture, 20, club.name) }}{% endfor %}</span>{% endif %}
+			<span><small class="muted">{{ article.date }}</small> <a href="{{ env.getInternalUrl("news-details", "id=" ~ article.id) }}">{{ article.title }}</a></span>
+		</li>
 	{% endfor %}
-  
 </ul>
 
 <p><a href="{{ env.getInternalUrl("news") }}" class="btn btn-primary">{{ i18n.getMessage("button_more") }}</a></p>

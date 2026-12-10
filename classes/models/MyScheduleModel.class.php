@@ -21,7 +21,7 @@
 ******************************************************/
 
 /**
- * Provides list of unsimulated matches of user.
+ * Provides schedule of user's team: month calendar (default) or list of unsimulated matches (view=list).
  */
 class MyScheduleModel implements IModel {
 	private $_db;
@@ -54,6 +54,14 @@ class MyScheduleModel implements IModel {
 		
 		$clubId = $this->_websoccer->getUser()->getClubId($this->_websoccer, $this->_db);
 		
+		if ($this->_websoccer->getRequestParameter('view') !== 'list') {
+			return array(
+				"scheduleView" => "calendar",
+				"calendar" => ScheduleCalendarDataService::getCalendar($this->_websoccer, $this->_db, $this->_i18n, $clubId, 
+						$this->_websoccer->getRequestParameter('month'))
+			);
+		}
+		
 		$whereCondition = '(home_verein = %d OR gast_verein = %d) AND berechnet != \'1\'';
 		$parameters = array($clubId, $clubId);
 		
@@ -70,13 +78,14 @@ class MyScheduleModel implements IModel {
 			$whereCondition .= ' ORDER BY M.datum ASC';
 			$eps = $this->_websoccer->getConfig("entries_per_page");
 			$paginator = new Paginator($count, $eps, $this->_websoccer);
+			$paginator->addParameter('view', 'list');
 			
 			$matches = MatchesDataService::getMatchesByCondition($this->_websoccer, $this->_db, $whereCondition, $parameters, 
 					$paginator->getFirstIndex() . ',' . $eps);
 			
 		}
 		
-		return array("matches" => $matches, "paginator" => $paginator);
+		return array("scheduleView" => "list", "matches" => $matches, "paginator" => $paginator);
 	}
 	
 }

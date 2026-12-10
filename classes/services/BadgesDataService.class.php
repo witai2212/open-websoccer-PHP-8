@@ -180,6 +180,26 @@ class BadgesDataService {
             $message = $userName . ' hat die Auszeichnung "' . $badgeName . '" gewonnen.';
         }
 
+        // CM23 NewsFeed: Text in der Sprache des Lesers, Zuordnung zu Verein/Liga für den Filter
+        if (class_exists('NewsFeedDataService')) {
+            $context = array('manager' => $userName, 'badge' => $badgeName);
+            if (strlen($teamName)) {
+                $context['team'] = $teamName;
+            }
+            NewsFeedDataService::publish($websoccer, $db, array(
+                'event' => 'badge_award',
+                'source' => 'badges',
+                'team_id' => (int) $teamId,
+                'user_id' => (int) $userId,
+                'context' => $context,
+                'title' => $title,
+                'message' => $message,
+                'link_text' => 'Auszeichnungen ansehen',
+                'link_url' => $websoccer->getInternalUrl('badges')
+            ));
+            return;
+        }
+
         $db->queryInsert(
             array(
                 'datum' => $websoccer->getNowAsTimestamp(),

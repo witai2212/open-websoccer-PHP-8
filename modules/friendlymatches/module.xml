@@ -13,7 +13,7 @@
     <setting id="friendly_max_per_week" category="game" type="number" default="1" />
     <setting id="friendly_max_open_requests" category="game" type="number" default="2" />
     <setting id="friendly_max_futuredays" category="game" type="number" default="14" />
-    <setting id="friendly_weekdays" category="game" type="text" default="3,4" />
+    <setting id="friendly_weekdays" category="game" type="text" default="1,2,3,4,5,6,7" />
     <setting id="friendly_kickoff_time" category="game" type="text" default="15:00" />
     <setting id="friendly_accept_hours_in_advance" category="game" type="number" default="2" />
     <setting id="friendly_income_share_percent" category="game" type="number" default="50" />

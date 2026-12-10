@@ -20,6 +20,15 @@
 
 ******************************************************/
 
+// rules might be violated since the offer has been accepted (CM23 Task 1216)
+$result = $db->querySelect('*', $website->getConfig('db_prefix') . '_transfer_offer', 'id = %d', (int) $website->getRequestParameter('id'), 1);
+$offerToApprove = $result->fetch_array();
+$result->free();
+if ($offerToApprove && DirectTransfersDataService::getTransferObstacle($website, $db, $offerToApprove) !== null) {
+	echo createErrorMessage($i18n->getMessage('alert_error_title'), $i18n->getMessage('transferoffer_approval_not_allowed'));
+	return;
+}
+
 // execute transfer
 $executed = DirectTransfersDataService::executeTransferFromOffer($website, $db, $website->getRequestParameter('id'));
 if (!$executed) {

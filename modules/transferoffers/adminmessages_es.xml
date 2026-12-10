@@ -12,4 +12,5 @@
 	
 	<message id="transferoffer_approval_success">El traspaso se ha completado correctamente.</message> 
     <message id="transferoffers_offer_cancellation_notfound">La oferta se ha eliminado o ya se ha completado.</message>
+    <message id="transferoffer_approval_not_allowed">El traspaso no está permitido actualmente (cesión, bloqueo de traspaso, precontrato o presupuesto insuficiente del comprador).</message>
 </messages>

@@ -31,6 +31,24 @@ define('ENTERUSERNAME_PAGE_ID', 'enter-username');
 class PageIdRouter {
 	
 	/**
+	 * Former offer pages which are now part of the transfer market (tab "offers").
+	 * Value = sub tab to open. (CM23 Task 1216)
+	 */
+	private static $_legacyOfferPages = array(
+		'transferoffers' => 'received',
+		'myoffers' => 'received',
+		'mybids' => 'sent'
+	);
+	
+	/**
+	 * @param string $pageId requested page ID.
+	 * @return string|NULL sub tab of the transfer market offers tab or NULL if it is not a former offer page.
+	 */
+	public static function getOffersTabOfLegacyPage($pageId) {
+		return ($pageId !== NULL && isset(self::$_legacyOfferPages[$pageId])) ? self::$_legacyOfferPages[$pageId] : NULL;
+	}
+	
+	/**
 	 * Parses a specified page ID and redirects to another ID if required.
 	 * 
 	 * @param WebSoccer $websoccer Website context.
@@ -71,6 +89,12 @@ class PageIdRouter {
 		// exception rule: If user clicks at breadcrumb navigation on team details, there will be no ID given, so redirect to leagues
 		if ($pageId == 'team' && $websoccer->getRequestParameter('id') == null) {
 			$pageId = 'leagues';
+		}
+		
+		// CM23 Task 1216: former offer pages are shown within the transfer market. Server-side routing
+		// keeps actions and front messages (a JavaScript redirect would lose the messages).
+		if (self::getOffersTabOfLegacyPage($pageId) !== NULL && $websoccer->getConfig('transfermarket_enabled')) {
+			$pageId = 'transfermarket';
 		}
 		
 		// prompt user to enter user name, after he has been created without user name (e.g. by a custom LoginMethod).

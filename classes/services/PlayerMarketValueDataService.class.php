@@ -18,6 +18,12 @@ class PlayerMarketValueDataService {
     const ABSOLUTE_MAX_VALUE = 100000000;
     const DEFAULT_ECONOMY_CEILING = 12000000;
     const UPDATE_BATCH_SIZE = 400;
+    // CM23 Task 1215: steilere Qualitaetskurve fuer Profis (einstellbar), Jugend behaelt ihre bisherige Kurve.
+    const DEFAULT_QUALITY_EXPONENT = 7.7;
+    const YOUTH_QUALITY_EXPONENT = 5.0;
+    const DEFAULT_DAILY_STEP_PERCENT = 10;
+    const DEFAULT_DAILY_BATCH_SIZE = 2500;
+    const BACKUP_TABLE_SUFFIX = '_marktwert_backup_1215';
 
     private static $_economySnapshot = null;
     private static $_tableCache = array();
@@ -25,10 +31,11 @@ class PlayerMarketValueDataService {
 
     /**
      * Recalculates one player and writes the result to the player table.
+     * CM23 Task 1215: $persist = false only calculates (admin preview).
      *
      * @return array strength, market_value, factors, reasons
      */
-    public static function recalculatePlayer(WebSoccer $websoccer, DbConnection $db, $playerId) {
+    public static function recalculatePlayer(WebSoccer $websoccer, DbConnection $db, $playerId, $persist = true) {
         $playerId = (int) $playerId;
         if ($playerId < 1) {
             return array('strength' => 0, 'market_value' => 0, 'factors' => array(), 'reasons' => array());
@@ -44,7 +51,9 @@ class PlayerMarketValueDataService {
         self::_attachNationalStatus($websoccer, $db, $singleRow);
         $row = $singleRow[0];
         $calculation = self::calculate($websoccer, $db, $row, self::getEconomySnapshot($websoccer, $db));
-        self::_writeSingleResult($websoccer, $db, $playerId, $calculation);
+        if ($persist) {
+            self::_writeSingleResult($websoccer, $db, $playerId, $calculation);
+        }
         return $calculation;
     }
 
@@ -121,7 +130,7 @@ class PlayerMarketValueDataService {
         $quality = self::_clamp($currentQuality + (max(0, $potentialQuality - $currentQuality) * $developmentWeight), 1, 100);
         $qualityRatio = self::_clamp($quality / 100, 0.01, 1.0);
         $economyCeiling = max(self::MIN_ACTIVE_VALUE, (float) $economySnapshot['market_ceiling']);
-        $baseValue = $economyCeiling * pow($qualityRatio, 5.0);
+        $baseValue = $economyCeiling * pow($qualityRatio, self::_qualityExponent($websoccer));
 
         $ageFactor = self::_ageFactor($age);
         $positionFactor = self::_positionFactor($position);
@@ -200,7 +209,7 @@ class PlayerMarketValueDataService {
         $strength = self::_clamp((float) self::_value($player, 'strength', 0), 1, 100);
         $qualityRatio = self::_clamp($strength / 100, 0.01, 1.0);
         $economyCeiling = max(self::MIN_YOUTH_VALUE, (float) $economySnapshot['market_ceiling']);
-        $baseValue = $economyCeiling * pow($qualityRatio, 5.0) * 0.55;
+        $baseValue = $economyCeiling * pow($qualityRatio, self::YOUTH_QUALITY_EXPONENT) * 0.55;
         $age = max(0, (int) self::_value($player, 'age', 0));
         $ageFactor = self::_youthAgeFactor($age);
         $positionFactor = self::_positionFactor($position);
@@ -297,6 +306,7 @@ class PlayerMarketValueDataService {
     public static function recalculateAll(WebSoccer $websoccer, DbConnection $db, $adminId = 0, $source = 'admin') {
         if (function_exists('set_time_limit')) @set_time_limit(0);
         self::ensureSchema($websoccer, $db);
+        self::_ensureBackup($websoccer, $db); // CM23 Task 1215
         self::$_economySnapshot = null;
         $economy = self::getEconomySnapshot($websoccer, $db);
         $players = self::_fetchPlayerRows($websoccer, $db, '', 0);
@@ -375,6 +385,146 @@ class PlayerMarketValueDataService {
         );
         self::_writeLog($websoccer, $db, $adminId, $source, $summary);
         return $summary;
+    }
+
+    /**
+     * CM23 Task 1215: Taegliche, sanfte Anpassung aller Marktwerte (Aufruf aus reload_content.php).
+     *
+     * Jeder Aufruf verarbeitet hoechstens ein Paket, erst Profis, dann Jugend. Jeder Spieler bewegt sich
+     * pro Kalendertag einmal um market_value_daily_step_percent der Differenz zum berechneten Zielwert.
+     * Der Fortschritt (letzte ID, Tag) steht in cm23_config (mv_daily_pro, mv_daily_youth).
+     * Vor der ersten Anpassung werden alle Marktwerte in cm23_marktwert_backup_1215 gesichert;
+     * schlaegt die Sicherung fehl, wird nichts veraendert (Exception).
+     *
+     * @return array scope (pro, youth oder leer = heute fertig), processed, changed, old_total, new_total, done
+     */
+    public static function processDailyAdjustment(WebSoccer $websoccer, DbConnection $db) {
+        $today = date('Y-m-d', (int) $websoccer->getNowAsTimestamp());
+        $percent = self::_clamp((float) self::_setting($websoccer, 'market_value_daily_step_percent', self::DEFAULT_DAILY_STEP_PERCENT), 0, 100);
+        $batchSize = (int) self::_clamp((int) self::_setting($websoccer, 'market_value_daily_batch_size', self::DEFAULT_DAILY_BATCH_SIZE), 100, 10000);
+        $summary = array('scope' => '', 'processed' => 0, 'changed' => 0, 'old_total' => 0, 'new_total' => 0, 'done' => true);
+        if ($percent <= 0) {
+            return $summary;
+        }
+
+        foreach (array('pro', 'youth') as $scope) {
+            $state = self::_getDailyState($websoccer, $db, $scope);
+            if ($state['day'] === $today && $state['done']) {
+                continue;
+            }
+            $lastId = ($state['day'] === $today) ? $state['last_id'] : 0;
+
+            self::ensureSchema($websoccer, $db);
+            self::_ensureBackup($websoccer, $db);
+            $isYouth = ($scope === 'youth');
+            if ($isYouth) {
+                $rows = self::_fetchYouthPlayerRows($websoccer, $db, 'P.id > ' . (int) $lastId, $batchSize);
+                self::_attachAllYouthTraits($websoccer, $db, $rows);
+            } else {
+                $rows = self::_fetchPlayerRows($websoccer, $db, "P.status = '1' AND P.id > " . (int) $lastId, $batchSize);
+                self::_attachAllTraits($websoccer, $db, $rows);
+                self::_attachNationalStatus($websoccer, $db, $rows);
+            }
+
+            $economy = self::getEconomySnapshot($websoccer, $db);
+            $updates = array();
+            foreach ($rows as $row) {
+                $lastId = (int) $row['id'];
+                $calculation = $isYouth
+                    ? self::calculateYouth($websoccer, $db, $row, $economy)
+                    : self::calculate($websoccer, $db, $row, $economy);
+                $oldValue = (int) self::_value($row, $isYouth ? 'market_value' : 'marktwert', 0);
+                $newValue = self::_moveTowards($oldValue, (int) $calculation['market_value'], $percent);
+                $summary['processed']++;
+                $summary['old_total'] += $oldValue;
+                $summary['new_total'] += $newValue;
+                if ($newValue !== $oldValue) $summary['changed']++;
+                $updates[] = array(
+                    'id' => $lastId,
+                    'market_value' => $newValue,
+                    'strength' => $isYouth ? 0 : (int) $calculation['strength']
+                );
+            }
+            foreach (array_chunk($updates, self::UPDATE_BATCH_SIZE) as $chunk) {
+                if ($isYouth) self::_writeYouthBatch($websoccer, $db, $chunk);
+                else self::_writeBatch($websoccer, $db, $chunk);
+            }
+
+            $summary['scope'] = $scope;
+            $summary['done'] = (count($rows) < $batchSize);
+            self::_setDailyState($websoccer, $db, $scope, $lastId, $today, $summary['done']);
+            return $summary;
+        }
+        return $summary;
+    }
+
+    /**
+     * CM23 Task 1215: ein Tagesschritt in Richtung Zielwert. Auf volle 1.000 in Richtung Ziel gerundet,
+     * damit kleine Werte nicht haengen bleiben. Bei hoechstens 2 % Abstand gilt der Zielwert.
+     */
+    private static function _moveTowards($oldValue, $targetValue, $percent) {
+        $oldValue = (int) $oldValue;
+        $targetValue = (int) $targetValue;
+        $gap = $targetValue - $oldValue;
+        if ($oldValue <= 0 || $targetValue <= 0 || $percent >= 100 || abs($gap) <= $targetValue * 0.02) {
+            return $targetValue;
+        }
+        $next = $oldValue + ($gap * $percent / 100);
+        if ($gap > 0) {
+            return (int) min($targetValue, ceil($next / 1000) * 1000);
+        }
+        return (int) max($targetValue, floor($next / 1000) * 1000);
+    }
+
+    private static function _setting(WebSoccer $websoccer, $key, $default) {
+        try {
+            $value = $websoccer->getConfig($key);
+        } catch (Exception $e) {
+            return $default;
+        }
+        $value = str_replace(',', '.', trim((string) $value));
+        return is_numeric($value) ? $value : $default;
+    }
+
+    private static function _qualityExponent(WebSoccer $websoccer) {
+        return self::_clamp((float) self::_setting($websoccer, 'market_value_quality_exponent', self::DEFAULT_QUALITY_EXPONENT), 3.0, 12.0);
+    }
+
+    private static function _ensureBackup(WebSoccer $websoccer, DbConnection $db) {
+        $prefix = $websoccer->getConfig('db_prefix');
+        $table = $prefix . self::BACKUP_TABLE_SUFFIX;
+        if (self::_tableExists($db, $table)) {
+            return;
+        }
+        // Eine Anweisung: bei einem Fehler bleibt keine halbe Tabelle zurueck.
+        $db->executeQuery("CREATE TABLE `" . $table . "` (PRIMARY KEY (typ, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            SELECT 1 AS typ, id, CAST(marktwert AS SIGNED) AS marktwert, CAST(w_staerke_calc AS SIGNED) AS staerke_calc FROM " . $prefix . "_spieler
+            UNION ALL
+            SELECT 2 AS typ, id, CAST(market_value AS SIGNED) AS marktwert, 0 AS staerke_calc FROM " . $prefix . "_youthplayer");
+        self::$_tableCache[$table] = true;
+    }
+
+    private static function _getDailyState(WebSoccer $websoccer, DbConnection $db, $scope) {
+        $table = $websoccer->getConfig('db_prefix') . '_config';
+        $name = 'mv_daily_' . $scope;
+        $result = $db->querySelect('zeitstempel, descr', $table, "name = '%s'", $name, 1);
+        $row = $result->fetch_array();
+        $result->free();
+        if (!$row) {
+            $db->queryInsert(array('name' => $name, 'zeitstempel' => 0, 'descr' => '-'), $table);
+            return array('last_id' => 0, 'day' => '', 'done' => false);
+        }
+        $parts = explode('|', (string) $row['descr']);
+        return array('last_id' => (int) $row['zeitstempel'], 'day' => $parts[0], 'done' => (isset($parts[1]) && $parts[1] === 'done'));
+    }
+
+    private static function _setDailyState(WebSoccer $websoccer, DbConnection $db, $scope, $lastId, $day, $done) {
+        $db->queryUpdate(
+            array('zeitstempel' => (int) $lastId, 'descr' => $day . ($done ? '|done' : '|run')),
+            $websoccer->getConfig('db_prefix') . '_config',
+            "name = '%s'",
+            'mv_daily_' . $scope
+        );
     }
 
     /**

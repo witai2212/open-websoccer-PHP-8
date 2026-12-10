@@ -1,0 +1,90 @@
+{# CM23 | 10.12.2026 | Spielplan als Monatskalender (Daten: ScheduleCalendarDataService) #}
+{% macro logo(picture, team) %}
+{% if picture|length %}<img class="schedcal-logo" src="{{ env.getConfig("context_root") }}/uploads/club/{{ picture }}" alt="" title="{{ team }}">{% else %}<i class="icon-shield schedcal-logo" title="{{ team }}"></i>{% endif %}
+{% endmacro %}
+{% import _self as cal %}
+
+{% set categoryIcons = {"league": "icon-shield", "cup": "icon-trophy", "friendly": "icon-smile", "camp": "icon-plane", "youth": "icon-group", "construction": "icon-wrench", "transfer": "icon-legal", "hints": "icon-plus"} %}
+
+<div id="schedcal" class="schedcal">
+
+<div class="schedcal-nav">
+	<h3>{{ i18n.getMessage("schedcal_month_" ~ calendar.month) }} {{ calendar.year }}</h3>
+	<div class="btn-group">
+		{% if calendar.previous|length %}<a class="btn" href="{{ env.getInternalUrl("myschedule", "month=" ~ calendar.previous) }}" title="{{ i18n.getMessage("schedcal_previous") }}" aria-label="{{ i18n.getMessage("schedcal_previous") }}"><i class="icon-chevron-left"></i></a>{% endif %}
+		<a class="btn{% if calendar.is_current_month %} active{% endif %}" href="{{ env.getInternalUrl("myschedule") }}">{{ i18n.getMessage("schedcal_today") }}</a>
+		{% if calendar.next|length %}<a class="btn" href="{{ env.getInternalUrl("myschedule", "month=" ~ calendar.next) }}" title="{{ i18n.getMessage("schedcal_next") }}" aria-label="{{ i18n.getMessage("schedcal_next") }}"><i class="icon-chevron-right"></i></a>{% endif %}
+	</div>
+</div>
+
+<div class="schedcal-filter" role="group" aria-label="{{ i18n.getMessage("schedcal_filter") }}">
+	{% for category, icon in categoryIcons %}
+	<button type="button" class="schedcal-chip schedcal-{{ category }}" data-category="{{ category }}" aria-pressed="true"><i class="{{ icon }}"></i> {{ i18n.getMessage("schedcal_" ~ category) }}</button>
+	{% endfor %}
+</div>
+
+<table class="schedcal-grid">
+	<thead>
+		<tr>{% for weekday in 1..7 %}<th>{{ i18n.getMessage("schedcal_weekday_" ~ weekday) }}</th>{% endfor %}</tr>
+	</thead>
+	<tbody>
+	{% for week in calendar.weeks %}
+		<tr>
+		{% for day in week %}
+			<td class="{% if not day.in_month %}schedcal-outside{% endif %}{% if day.is_today %} schedcal-today{% endif %}{% if day.is_past %} schedcal-past{% endif %}">
+				<div class="schedcal-day"><span class="schedcal-weekday">{{ i18n.getMessage("schedcal_weekday_" ~ day.weekday) }}</span> {{ day.day }}</div>
+				{% for event in day.events %}
+					{% if event.kind == "match" %}
+						{% set competition = event.cup_name|length ? event.cup_name ~ (event.cup_round|length ? ", " ~ event.cup_round : "") : i18n.getMessage("schedcal_" ~ event.category) %}
+						<a class="schedcal-event schedcal-match schedcal-{{ event.category }}" href="{{ env.getInternalUrl(event.category == "youth" ? "youth-match" : "match", "id=" ~ event.id) }}" title="{{ competition }}: {{ event.home_team }} - {{ event.guest_team }}, {{ env.getFormattedDatetime(event.date) }}">
+							<span class="schedcal-score">
+								{{ cal.logo(event.home_picture, event.home_team) }}
+								{% if event.simulated %}
+									<strong class="schedcal-{{ event.outcome }}">{{ event.home_goals }}:{{ event.guest_goals }}</strong>
+								{% elseif event.live %}
+									<strong><i class="icon-fire" title="{{ i18n.getMessage("schedcal_live") }}"></i> {{ event.home_goals }}:{{ event.guest_goals }}</strong>
+								{% else %}
+									<span>{{ event.date|date(env.getConfig("time_format")) }}</span>
+								{% endif %}
+								{{ cal.logo(event.guest_picture, event.guest_team) }}
+							</span>
+							<span class="schedcal-text"><b>{{ i18n.getMessage(event.is_home ? "schedcal_home" : "schedcal_away") }}</b> {{ event.opponent }}</span>
+							<span class="schedcal-competition">{{ competition }}</span>
+						</a>
+					{% elseif event.kind == "camp" %}
+						<a class="schedcal-event schedcal-camp{% if event.is_first %} schedcal-first{% endif %}{% if event.is_last %} schedcal-last{% endif %}" href="{{ env.getInternalUrl("trainingcamp") }}" title="{{ i18n.getMessage("schedcal_camp") }}: {{ i18n.getMessage("schedcal_camp_until", event.name, env.getFormattedDate(event.last_day)) }}">
+							<i class="icon-plane"></i> {{ event.name }}
+						</a>
+					{% elseif event.kind == "request" %}
+						<a class="schedcal-event schedcal-friendly schedcal-open" href="{{ env.getInternalUrl("friendly-matchrequests") }}" title="{{ i18n.getMessage("schedcal_request_title") }}, {{ env.getFormattedDatetime(event.date) }}">
+							<i class="icon-smile"></i> {{ i18n.getMessage("schedcal_request") }}
+						</a>
+					{% elseif event.category == "construction" %}
+						{% set label = event.kind == "stadium" ? i18n.getMessage("schedcal_stadium_done") : i18n.getMessage("schedcal_building_done", event.name) %}
+						<a class="schedcal-event schedcal-construction" href="{{ env.getInternalUrl(event.kind == "stadium" ? "stadium" : "stadiumenvironment") }}" title="{{ label }}, {{ env.getFormattedDatetime(event.date) }}">
+							<i class="icon-wrench"></i> {{ label }}
+						</a>
+					{% elseif event.kind == "auction" %}
+						<a class="schedcal-event schedcal-transfer" href="{{ env.getInternalUrl("player", "id=" ~ event.id) }}" title="{{ i18n.getMessage("schedcal_auction_end", event.name) }}, {{ env.getFormattedDatetime(event.date) }}">
+							<i class="icon-legal"></i> {{ event.date|date(env.getConfig("time_format")) }} {{ event.name }}
+						</a>
+					{% endif %}
+				{% endfor %}
+				{% if day.friendly_hint or day.camp_hint %}
+				<div class="schedcal-hints">
+					{% if day.friendly_hint %}
+					<a href="{{ env.getInternalUrl("friendly-matchrequests-create", "matchdate=" ~ day.friendly_hint) }}" title="{{ i18n.getMessage("schedcal_hint_friendly") }}" aria-label="{{ i18n.getMessage("schedcal_hint_friendly") }}"><i class="icon-plus"></i> <i class="icon-smile"></i><span> {{ i18n.getMessage("schedcal_hint_friendly") }}</span></a>
+					{% endif %}
+					{% if day.camp_hint %}
+					<a href="{{ env.getInternalUrl("trainingcamp", "start_date=" ~ env.getFormattedDate(day.timestamp)|url_encode) }}" title="{{ i18n.getMessage("schedcal_hint_camp", day.camp_hint) }}" aria-label="{{ i18n.getMessage("schedcal_hint_camp", day.camp_hint) }}"><i class="icon-plus"></i> <i class="icon-plane"></i><span> {{ i18n.getMessage("schedcal_hint_camp", day.camp_hint) }}</span></a>
+					{% endif %}
+				</div>
+				{% endif %}
+			</td>
+		{% endfor %}
+		</tr>
+	{% endfor %}
+	</tbody>
+</table>
+
+</div>

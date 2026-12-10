@@ -120,7 +120,7 @@ class DailyBriefingDataService {
             'link' => $websoccer->getInternalUrl('myteam')
         );
 
-        // Transfers: offene Angebote und Leihanfragen (gleiche Bedingungen wie die Inbox-Hinweise)
+        // Transfers: offene Angebote (Direktangebote + Gebote auf gelistete Spieler, wie im Transfermarkt-Reiter) und Leihanfragen
         $offers = 0;
         if (self::tableExists($db, $prefix . '_transfer_offer')) {
             $result = $db->querySelect('COUNT(*) AS hits', $prefix . '_transfer_offer', 'receiver_club_id = %d AND rejected_date = 0', (int) $teamId, 1);
@@ -128,6 +128,12 @@ class DailyBriefingDataService {
             $result->free();
             $offers = $row ? (int) $row['hits'] : 0;
         }
+        $result = $db->querySelect('COUNT(*) AS hits',
+            $prefix . '_transfer_angebot AS A INNER JOIN ' . $prefix . '_spieler AS P ON P.id = A.spieler_id',
+            'P.verein_id = %d', (int) $teamId, 1);
+        $row = $result->fetch_array();
+        $result->free();
+        $offers += $row ? (int) $row['hits'] : 0;
         $loanRequests = 0;
         if (self::tableExists($db, $prefix . '_loan_request')) {
             $result = $db->querySelect('COUNT(*) AS hits', $prefix . '_loan_request', "lender_team_id = %d AND status = 'open'", (int) $teamId, 1);
@@ -142,7 +148,7 @@ class DailyBriefingDataService {
             'value' => sprintf($i18n->getMessage('dailybriefing_tile_transfers_value'), $offers),
             'value_type' => 'text',
             'detail' => sprintf($i18n->getMessage('dailybriefing_tile_transfers_detail'), $loanRequests),
-            'link' => $websoccer->getInternalUrl('transferoffers')
+            'link' => $websoccer->getInternalUrl('transfermarket', 'tab=offers')
         );
 
         // Finanzen: Kontostand (bereits mit dem Verein geladen)
@@ -413,7 +419,7 @@ class DailyBriefingDataService {
         $result = $db->querySelect($columns, $from, $where, (int) $teamId, 2);
         while ($row = $result->fetch_array()) {
             $text = sprintf($i18n->getMessage('dailybriefing_item_transfer_offer_text'), $row['sender_name'], self::playerName($row));
-            $items[] = self::item($i18n, 'transfers', 'important', 'icon-shopping-cart', $i18n->getMessage('dailybriefing_item_transfer_offer_title'), $text, (int) $row['submitted_date'], $websoccer->getInternalUrl('transfers'), 'dailybriefing_action_transfers');
+            $items[] = self::item($i18n, 'transfers', 'important', 'icon-shopping-cart', $i18n->getMessage('dailybriefing_item_transfer_offer_title'), $text, (int) $row['submitted_date'], $websoccer->getInternalUrl('transfermarket', 'tab=offers'), 'dailybriefing_action_transfers');
         }
         $result->free();
     }

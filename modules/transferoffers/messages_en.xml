@@ -105,4 +105,8 @@
     <message id="transferoffer_partner_cpu_accepted">The CPU partner club accepted the offer. The transfer was completed immediately.</message>
     <message id="transferoffer_partner_cpu_rejected">The CPU partner club rejected the offer. A message with the decision has been delivered.</message>
     <message id="transferoffer_partner_cpu_rejection_reason">The offer does not match the partner club's current squad and market-value planning.</message>
+    <message id="transferoffer_err_precontract">%s has a pre-contract or an open pre-contract offer. A direct transfer is therefore not possible.</message>
+    <message id="transferoffer_accept_err_buyer_budget">%s cannot currently pay the offered transfer fee. The offer therefore cannot be accepted.</message>
+    <message id="transferoffers_player_listed">On the transfer list</message>
+    <message id="transferoffers_player_listed_hint">The direct offer cannot be accepted while the player is on the transfer list.</message>
 </messages>

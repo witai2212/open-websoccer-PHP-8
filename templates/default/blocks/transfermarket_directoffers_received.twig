@@ -37,12 +37,40 @@
                 {% if offer.offer_admin_approval_pending %}
                     <span class="label label-info">{{ i18n.getMessage("transferoffers_offer_status_adminapprovalpending") }}</span>
                 {% else %}
-                    <a class="btn btn-mini btn-success" href="{{ env.getInternalUrl("transferoffers", "action=directtransfer-accept&id=" ~ offer.offer_id) }}"><i class="icon-thumbs-up"></i> {{ i18n.getMessage("offer_accept") }}</a>
-                    <a class="btn btn-mini" href="{{ env.getInternalUrl("transferoffers") }}"><i class="icon-thumbs-down"></i> {{ i18n.getMessage("offer_reject") }}…</a>
+                    {% if offer.player_on_transfermarket == '1' %}
+                    <span class="label label-warning" title="{{ i18n.getMessage("transferoffers_player_listed_hint") }}">{{ i18n.getMessage("transferoffers_player_listed") }}</span>
+                    {% else %}
+                    <a class="btn btn-mini btn-success" href="{{ env.getInternalUrl("transfermarket", "tab=offers&action=directtransfer-accept&id=" ~ offer.offer_id) }}"><i class="icon-thumbs-up"></i> {{ i18n.getMessage("offer_accept") }}</a>
+                    {% endif %}
+                    <a class="btn btn-mini" href="#rejectOffer{{ offer.offer_id }}" role="button" data-toggle="modal"><i class="icon-thumbs-down"></i> {{ i18n.getMessage("offer_reject") }}…</a>
                 {% endif %}
             </td>
         </tr>
     {% endfor %}
     </tbody>
 </table>
+{% for offer in directoffers_received %}
+{% if not offer.offer_admin_approval_pending %}
+<form method="post" action="{{ env.getInternalUrl("transfermarket", "tab=offers") }}" style="margin:0">
+    <div id="rejectOffer{{ offer.offer_id }}" class="modal hide fade" tabindex="-1" role="dialog" aria-labelledby="rejectOfferLabel{{ offer.offer_id }}" aria-hidden="true">
+        <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+            <h3 id="rejectOfferLabel{{ offer.offer_id }}">{{ i18n.getMessage("transferoffer_reject_modal_title") }}</h3>
+        </div>
+        <div class="modal-body">
+            <p><strong>{% if offer.player_pseudonym|length > 0 %}{{ offer.player_pseudonym }}{% else %}{{ offer.player_firstname }} {{ offer.player_lastname }}{% endif %}</strong> – {{ offer.sender_club_name }}</p>
+            <label for="rejectComment{{ offer.offer_id }}">{{ i18n.getMessage("transferoffer_reject_label_comment") }}</label>
+            <textarea id="rejectComment{{ offer.offer_id }}" name="comment" rows="4" maxlength="255" style="width:95%"></textarea>
+            <label class="checkbox"><input type="checkbox" name="allow_alternative" value="1" checked> {{ i18n.getMessage("transferoffer_reject_label_allow_alternative") }}</label>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">{{ i18n.getMessage("offer_reject") }}</button>
+            <a href="#" class="btn" data-dismiss="modal">{{ i18n.getMessage("button_cancel") }}</a>
+        </div>
+    </div>
+    <input type="hidden" name="id" value="{{ offer.offer_id }}">
+    <input type="hidden" name="action" value="directtransfer-reject">
+</form>
+{% endif %}
+{% endfor %}
 {% endif %}

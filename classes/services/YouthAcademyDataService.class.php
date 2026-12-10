@@ -291,7 +291,9 @@ class YouthAcademyDataService {
             return 0;
         }
 
-        if ((int) $academy['last_cost_match_id'] >= (int) $matchId) {
+        // CM23 Task 1214: nur dasselbe Spiel sperren (==), siehe Task 1212. Mit >= blockierte ein Freundschaftsspiel
+        // (hohe ID) die Betriebskosten aller Liga-/Pokalspiele mit niedrigerer ID.
+        if ((int) $academy['last_cost_match_id'] == (int) $matchId) {
             return 0;
         }
 

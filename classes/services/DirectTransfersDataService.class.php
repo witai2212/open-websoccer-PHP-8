@@ -170,6 +170,75 @@ class DirectTransfersDataService {
 	}
 
 	/**
+	 * Checks whether the player has an open or accepted pre-contract.
+	 */
+	public static function hasPrecontract(WebSoccer $websoccer, DbConnection $db, $playerId) {
+		return PlayerPrecontractDataService::getOpenOfferCount($websoccer, $db, (int) $playerId) > 0
+			|| PlayerPrecontractDataService::hasAcceptedAgreement($websoccer, $db, (int) $playerId);
+	}
+
+	/**
+	 * Circumstances may have changed since the offer has been submitted. Checks loan, transfer blockade and
+	 * pre-contract of all involved players and the current budget of the buying club. (CM23 Task 1216)
+	 *
+	 * @param array $offer row of table transfer_offer.
+	 * @return array|NULL message key and message parameter or NULL if the transfer may be executed.
+	 */
+	public static function getTransferObstacle(WebSoccer $websoccer, DbConnection $db, $offer) {
+		foreach (array('player_id', 'offer_player1', 'offer_player2') as $column) {
+			$playerId = (int) $offer[$column];
+			if ($playerId < 1) {
+				continue;
+			}
+			$reference = TransferMessagesDataService::getPlayerReference($websoccer, $db, $playerId);
+
+			if (TransferBlockadeDataService::isBlocked($websoccer, $db, $playerId)) {
+				if ($column !== 'player_id') {
+					return array('key' => 'transferoffer_err_exchangeplayer_transferstop', 'param' => $reference['name']);
+				}
+				if (TransferBlockadeDataService::isOnLoan($websoccer, $db, $playerId)) {
+					return array('key' => 'transfer_blocked_player_on_loan', 'param' => null);
+				}
+				return array('key' => 'transfer_blockade_active',
+					'param' => TransferBlockadeDataService::getRemainingDays($websoccer, $db, $playerId));
+			}
+
+			if (self::hasPrecontract($websoccer, $db, $playerId)) {
+				return array('key' => 'transferoffer_err_precontract', 'param' => $reference['name']);
+			}
+		}
+
+		$result = $db->querySelect('name, finanz_budget', $websoccer->getConfig('db_prefix') . '_verein', 'id = %d',
+			(int) $offer['sender_club_id'], 1);
+		$buyer = $result->fetch_array();
+		$result->free();
+		if ($buyer && (float) $buyer['finanz_budget'] < (float) $offer['offer_amount']) {
+			return array('key' => 'transferoffer_accept_err_buyer_budget', 'param' => $buyer['name']);
+		}
+
+		return null;
+	}
+
+	/**
+	 * Deletes open direct offers whose player does not play for the receiving club any more (sold, released,
+	 * on loan). They can never be accepted, but would stay visible and block new partner offers. (CM23 Task 1216)
+	 *
+	 * @param int $playerId optional, only offers for this player.
+	 * @return int number of deleted offers.
+	 */
+	public static function deleteOrphanedOffers(WebSoccer $websoccer, DbConnection $db, $playerId = 0) {
+		$prefix = $websoccer->getConfig('db_prefix');
+		$sql = "DELETE O FROM " . $prefix . "_transfer_offer AS O"
+			. " INNER JOIN " . $prefix . "_spieler AS P ON P.id = O.player_id"
+			. " WHERE O.rejected_date = 0 AND (P.verein_id IS NULL OR P.verein_id <> O.receiver_club_id)";
+		if ((int) $playerId > 0) {
+			$sql .= " AND O.player_id = " . (int) $playerId;
+		}
+		$db->executeQuery($sql);
+		return max(0, (int) $db->connection->affected_rows);
+	}
+
+	/**
 	 * Executes a transfer according to direct transfer offer. Deletes all offers for this player on success.
 	 * 
 	 * @param WebSoccer $websoccer application context.
@@ -226,6 +295,11 @@ class DirectTransfersDataService {
 		
 		// delete offer and other offers for this player
 		$db->queryDelete($websoccer->getConfig("db_prefix") . "_transfer_offer", "player_id = %d", $offer["player_id"]);
+		foreach (array((int) $offer["offer_player1"], (int) $offer["offer_player2"]) as $exchangePlayerId) {
+			if ($exchangePlayerId > 0) {
+				self::deleteOrphanedOffers($websoccer, $db, $exchangePlayerId);
+			}
+		}
 		
 		$exchangePlayers = array();
 		if ((int) $offer['offer_player1'] > 0) {
@@ -419,6 +493,7 @@ class DirectTransfersDataService {
 				"P.w_frische" => "player_strength_freshness",
 				"P.w_zufriedenheit" => "player_strength_satisfaction",
 				"P.position_main" => "player_position_main",
+				"P.transfermarkt" => "player_on_transfermarket",
 				"O.sender_user_id" => "sender_user_id",
 				"SU.nick" => "sender_user_name",
 				"SC.id" => "sender_club_id",

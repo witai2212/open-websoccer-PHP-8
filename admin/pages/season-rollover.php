@@ -96,7 +96,7 @@ function seasonRolloverRenderOptionsForm($site, array $options) {
         'conmebol_sud_start_date' => array('Copa Sudamericana-Start', 'text', null, null),
         'concacaf_start_date' => array('CONCACAF-Start', 'text', null, null),
         'league_rounds' => array('Liga-Runden', 'number', 1, 4),
-        'league_max_weeks' => array('Max. Saisonwochen (0 = kein Deckel, sonst englische Wochen)', 'number', 0, 80)
+        'league_max_weeks' => array('Ligawochen (Standard 23 = 2 Spieltage pro Woche; 0 = 1 Spieltag pro Woche)', 'number', 0, 80)
     );
     foreach ($fields as $key => $cfg) {
         echo '<div class="control-group"><label class="control-label" for="' . $key . '">' . escapeOutput($cfg[0]) . '</label><div class="controls"><input type="' . $cfg[1] . '" id="' . $key . '" name="' . $key . '" value="' . escapeOutput(isset($options[$key]) ? $options[$key] : '') . '"';

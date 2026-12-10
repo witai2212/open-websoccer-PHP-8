@@ -377,6 +377,9 @@ class ClubPartnershipDataService {
             $candidateSql = "SELECT id FROM " . $prefix . "_spieler "
                 . "WHERE verein_id = " . (int) $humanTeamId . " AND status = '1' AND unsellable = '0' AND transfermarkt = '0' "
                 . "AND (lending_owner_id IS NULL OR lending_owner_id = 0) AND age BETWEEN 18 AND 32 "
+                . "AND transfer_blocked_until <= " . (int) $websoccer->getNowAsTimestamp() . " "
+                . "AND NOT EXISTS (SELECT 1 FROM " . $prefix . "_player_precontract AS PC "
+                . "WHERE PC.player_id = " . $prefix . "_spieler.id AND PC.status IN ('open', 'accepted')) "
                 . "ORDER BY RAND() LIMIT 1";
             $candidateResult = $db->executeQuery($candidateSql);
             $candidate = $candidateResult->fetch_array();
@@ -1171,6 +1174,22 @@ class ClubPartnershipDataService {
         $logoHtml = self::logoHtml($websoccer, $partnership['parent_logo'], $partnership['parent_name']) . ' ' . self::logoHtml($websoccer, $partnership['partner_logo'], $partnership['partner_name']);
         $message = $logoHtml . '<br>' . self::message($i18n, 'clubpartnership_news_message', array($parentNameHtml, $parentManagerHtml, $partnerNameHtml, $partnerManagerHtml));
         $message .= '<br><br>' . self::message($i18n, 'clubpartnership_news_effects', array((int) $partnership['development_bonus_percent']));
+
+        // CM23 NewsFeed: Auswahl und Zuordnung zu Verein/Liga für den Filter (Text bleibt wie erzeugt)
+        if (class_exists('NewsFeedDataService')) {
+            NewsFeedDataService::publish($websoccer, $db, array(
+                'event' => 'partnership',
+                'source' => 'clubpartnerships',
+                'team_id' => isset($partnership['parent_team_id']) ? (int) $partnership['parent_team_id'] : 0,
+                'team2_id' => isset($partnership['partner_team_id']) ? (int) $partnership['partner_team_id'] : 0,
+                'title' => $title,
+                'message' => $message,
+                'html' => TRUE,
+                'link_text' => self::message($i18n, 'clubpartnership_news_link'),
+                'link_url' => $websoccer->getInternalUrl('clubpartnerships')
+            ));
+            return;
+        }
 
         $db->queryInsert(array(
             'datum' => $websoccer->getNowAsTimestamp(),

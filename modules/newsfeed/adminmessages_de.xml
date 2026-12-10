@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="settings_label_newsfeed_enabled">News-Redaktion aktivieren (Auswahl, eine News pro Spiel, CPU-Grenze)</message>
+    <message id="settings_label_newsfeed_cpu_max_per_run">Max. News über reine CPU-Vereine pro Simulationslauf</message>
+    <message id="settings_label_newsfeed_world_max_per_run">Davon max. aus Ligen ohne User-Verein</message>
+    <message id="settings_label_newsfeed_league_retention_days">Aufbewahrung Vereins- und Liga-News (Tage)</message>
+    <message id="settings_label_newsfeed_world_retention_days">Aufbewahrung Welt-News (Tage)</message>
+    <message id="settings_label_newsfeed_debug">News-Redaktion: Debug-Log schreiben</message>
+</messages>

@@ -873,7 +873,9 @@ class ScoutingDataService {
         }
         
         $markerName = self::getTeamScoutingMarkerName($teamId);
-        if (self::getTeamScoutingMarker($websoccer, $db, $markerName) >= $matchId) {
+        // CM23 Task 1212: nur dasselbe Spiel sperren (==). Mit >= blockierte ein Freundschaftsspiel (hohe ID)
+        // alle spaeteren Liga-/Pokalspiele mit niedrigerer ID. Einmal pro Spiel sichert Simulator::claimMatchCompletion().
+        if (self::getTeamScoutingMarker($websoccer, $db, $markerName) == $matchId) {
             return false;
         }
         

@@ -231,14 +231,9 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
             // Loan reports/development are processed during match simulation,
             // when borrowed players appear in DataUpdateSimulatorObserver.
             
-            // Matchday jobs. Their own markers prevent duplicate processing for the same completed match.
-            executeSafeOperation('[ScoutingMatchdayJob] Executing full scouting matchday...', function() use ($website, $db, $i18n) {
-                executeConfiguredJobOnce($website, $db, $i18n, 'scouting', 'ScoutingMatchdayJob');
-            });
-            
-            executeSafeOperation('[ClubStaffMatchdayJob] Executing club staff salaries...', function() use ($website, $db, $i18n) {
-                executeConfiguredJobOnce($website, $db, $i18n, 'clubstaff', 'ClubStaffMatchdayJob');
-            });
+            // CM23 Task 1212: ScoutingMatchdayJob und ClubStaffMatchdayJob laufen hier nicht mehr. Scouting und Mitarbeitergehaelter
+            // bucht bereits das MatchCompletedEvent je Spiel und Verein (ScoutingPlugin, ClubStaffPlugin). Die Jobs buchten zusaetzlich
+            // fuer alle Vereine, also doppelt und auch ohne eigenes Spiel.
             
             // Automatic normal training after completed matchday.
             // This must NOT be inside the once-a-day block.
@@ -250,6 +245,11 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
                 echo "[TrainingMatchdayJob] skipped because interval is active: " . getTrainingResultValue($trainingResult, 'skipped_interval') . "\n";
                 echo "[TrainingMatchdayJob] skipped without units: " . getTrainingResultValue($trainingResult, 'skipped_no_units') . "\n";
                 echo "[TrainingMatchdayJob] skipped in training camp: " . getTrainingResultValue($trainingResult, 'skipped_camp') . "\n";
+            });
+            
+            // CM23 Task 1216: offene Direktangebote loeschen, deren Spieler nicht mehr beim Empfaengerverein ist
+            executeSafeOperation('[DirectTransfersDataService] Deleting orphaned direct offers...', function() use ($website, $db) {
+                echo "[DirectOffers] deleted: " . (int) DirectTransfersDataService::deleteOrphanedOffers($website, $db) . "\n";
             });
             
             executeSafeOperation('[ClubPartnershipDataService] Creating CPU partnership offers...', function() use ($website, $db, $i18n) {
@@ -271,6 +271,14 @@ if($conf["offline"]=="online" && $conf["auto_simulation"]=="on") {
             
             executeSafeOperation('[UpdateStatisticsJob] Updating league statistics...', function() use ($website, $db, $i18n) {
                 executeConfiguredJobOnce($website, $db, $i18n, 'stats', 'UpdateStatisticsJob');
+            });
+            
+            // CM23 Task 1215: Marktwerte taeglich anpassen, je Lauf ein Paket (erst Profis, dann Jugend)
+            executeSafeOperation('[PlayerMarketValueDataService] Adjusting market values...', function() use ($website, $db) {
+                $mv = PlayerMarketValueDataService::processDailyAdjustment($website, $db);
+                echo "[MarketValue] " . ($mv['scope'] === '' ? 'finished for today' : $mv['scope'] . ", processed: " . (int) $mv['processed']
+                    . ", changed: " . (int) $mv['changed'] . ", old: " . $mv['old_total'] . ", new: " . $mv['new_total']
+                    . ($mv['done'] ? ', scope done' : '')) . "\n";
             });
             
             // once a day

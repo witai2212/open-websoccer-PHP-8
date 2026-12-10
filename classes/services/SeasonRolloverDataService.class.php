@@ -19,9 +19,10 @@ class SeasonRolloverDataService {
             SeasonRolloverScheduleService::LEAGUE_KICKOFF_HOUR,
             SeasonRolloverScheduleService::LEAGUE_KICKOFF_MINUTE
         );
+        // Spielplan 2 Saisons: nationaler Pokal Fr, CL/Libertadores Mi, EL/Sudamericana/Concacaf Do
         $cupStart = SeasonRolloverScheduleService::nextWeekday(
             $leagueStart + 86400,
-            2,
+            SeasonRolloverScheduleService::WEEKDAY_NATIONAL_CUP,
             SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
             SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
         );
@@ -39,7 +40,7 @@ class SeasonRolloverDataService {
         );
         $libStart = SeasonRolloverScheduleService::nextWeekday(
             $leagueStart + 86400,
-            2,
+            SeasonRolloverScheduleService::WEEKDAY_CHAMPIONS_LEAGUE,
             SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
             SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
         );
@@ -51,7 +52,7 @@ class SeasonRolloverDataService {
         );
         $concacafStart = SeasonRolloverScheduleService::nextWeekday(
             $leagueStart + 86400,
-            2,
+            SeasonRolloverScheduleService::WEEKDAY_EURO_LEAGUE,
             SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
             SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
         );
@@ -128,8 +129,8 @@ class SeasonRolloverDataService {
 
         // CM23 Punkt 18: 0 = kein Deckel (eine Woche pro Spieltag)
         $maxWeeks = SeasonRolloverScheduleService::getMaxWeeksFromOptions($options);
-        if ($maxWeeks !== 0 && ($maxWeeks < 20 || $maxWeeks > 80)) {
-            $errors[] = 'Ungültige maximale Saisonlänge (0 oder 20 bis 80 Wochen).';
+        if ($maxWeeks !== 0 && ($maxWeeks < 10 || $maxWeeks > 80)) {
+            $errors[] = 'Ungültige Anzahl Ligawochen (0 oder 10 bis 80 Wochen).';
         }
 
         foreach (array('league_start_date', 'national_cup_start_date', 'cl_start_date', 'ul_start_date', 'conmebol_lib_start_date', 'conmebol_sud_start_date', 'concacaf_start_date') as $dateKey) {

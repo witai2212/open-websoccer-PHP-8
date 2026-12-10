@@ -107,13 +107,30 @@ class TransfermarketOverviewModel implements IModel {
 		$directOffersReceived = array();
 		$directOffersSent = array();
 		if ($this->_websoccer->getConfig("transferoffers_enabled") == 1) {
-			$directOffersReceived = DirectTransfersDataService::getReceivedOffers($this->_websoccer, $this->_db, 0, 50, $teamId);
-			$directOffersSent = DirectTransfersDataService::getSentOffers($this->_websoccer, $this->_db, 0, 50, $teamId,
+			$directOffersReceived = DirectTransfersDataService::getReceivedOffers($this->_websoccer, $this->_db, 0, 200, $teamId);
+			$directOffersSent = DirectTransfersDataService::getSentOffers($this->_websoccer, $this->_db, 0, 200, $teamId,
 				$this->_websoccer->getUser()->id);
 		}
+		// rejected offers stay visible in the list, but are not open any more
+		$directOffersSentOpen = 0;
+		foreach ($directOffersSent as $directOffer) {
+			if ((int) $directOffer["offer_rejected_date"] === 0) {
+				$directOffersSentOpen++;
+			}
+		}
+
 		$activeTab = $this->_websoccer->getRequestParameter("tab");
 		if (!in_array($activeTab, array("market", "offers", "lasttransfers", "mytransfers"))) {
 			$activeTab = "market";
+		}
+		$activeOffersTab = $this->_websoccer->getRequestParameter("offerstab");
+		if (!in_array($activeOffersTab, array("received", "sent", "precontract", "listed"))) {
+			$activeOffersTab = "received";
+		}
+		$forcedOffersTab = $this->_getForcedOffersTab();
+		if ($forcedOffersTab !== null) {
+			$activeTab = "offers";
+			$activeOffersTab = $forcedOffersTab;
 		}
 
 		return array(
@@ -129,8 +146,32 @@ class TransfermarketOverviewModel implements IModel {
 			"precontractoffers" => $precontractOffers,
 			"directoffers_received" => $directOffersReceived,
 			"directoffers_sent" => $directOffersSent,
-			"active_tab" => $activeTab
+			"directoffers_sent_open" => $directOffersSentOpen,
+			"active_tab" => $activeTab,
+			"active_offers_tab" => $activeOffersTab
 		);
+	}
+
+	/**
+	 * After an offer action, or when a former offer page has been requested, the matching offers tab is opened.
+	 */
+	private function _getForcedOffersTab() {
+		$tabsByAction = array(
+			"accept_offer" => "received",
+			"reject_offer" => "received",
+			"directtransfer-accept" => "received",
+			"directtransfer-reject" => "received",
+			"directtransfer-cancel" => "sent",
+			"withdraw-bid" => "sent",
+			"withdraw-bid-id" => "sent",
+			"remove-player-from-transfermarket" => "listed"
+		);
+		$actionId = $this->_websoccer->getRequestParameter("action");
+		if ($actionId !== null && isset($tabsByAction[$actionId])) {
+			return $tabsByAction[$actionId];
+		}
+
+		return PageIdRouter::getOffersTabOfLegacyPage($this->_websoccer->getRequestParameter("page"));
 	}
 
 	private function _getPrecontractOffers($teamId) {

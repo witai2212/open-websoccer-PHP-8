@@ -55,7 +55,6 @@ class MyBidsModel implements IModel {
         $teamId = $team['team_id'];
         
         $mybids = TransfermarketDataService::getTransferBids($this->_websoccer, $this->_db, $teamId);
-		print_r($mybids);
         
         return array("bids" => $mybids);
     }

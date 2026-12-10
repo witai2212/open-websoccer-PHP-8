@@ -35,7 +35,8 @@ class UpdateMarketvaluesJob extends AbstractJob {
             PlayersDataService::updateMarketValueById($this->_websoccer, $this->_db, $player['id']);
 
         }*/
-        PlayerMarketValueDataService::recalculateAfterLatestMatch($this->_websoccer, $this->_db);
+        // CM23 Task 1215: sanfte taegliche Anpassung statt sofortiger Neuberechnung aller Spieler
+        PlayerMarketValueDataService::processDailyAdjustment($this->_websoccer, $this->_db);
 
         // Keep one market-value snapshot per player and calendar day.
         $prefix = $this->_websoccer->getConfig('db_prefix');

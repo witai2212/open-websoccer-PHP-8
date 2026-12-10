@@ -104,7 +104,10 @@ class RivalriesPlugin {
 		$message = 'Heute steht ein besonderes Derby an: ' . $homeName . ' empfängt ' . $guestName . '. ';
 		$message .= 'Die Rivalität sorgt für ein ausverkauftes Stadion, mehr Druck auf Vorstand und Fans sowie bis zu ' . $bonusPercent . '% zusätzliche Derby-Effekte auf Merchandising und Stadionumfeld.';
 
-		self::insertNews($websoccer, $db, $title, $message, (int) $match->id);
+		self::insertNews($websoccer, $db, $title, $message, (int) $match->id, 'derby_preview', $match, array(
+			'home' => $homeName,
+			'guest' => $guestName
+		));
 	}
 
 	private static function createResultNews(WebSoccer $websoccer, DbConnection $db, SimulationMatch $match, $derbyInfo) {
@@ -112,6 +115,13 @@ class RivalriesPlugin {
 		$guestName = self::cleanTeamName($match->guestTeam->name);
 		$homeGoals = (int) $match->homeTeam->getGoals();
 		$guestGoals = (int) $match->guestTeam->getGoals();
+
+		$event = 'derby_result_draw';
+		if ($homeGoals > $guestGoals) {
+			$event = 'derby_result_home_win';
+		} elseif ($guestGoals > $homeGoals) {
+			$event = 'derby_result_guest_win';
+		}
 
 		if ($homeGoals > $guestGoals) {
 			$title = 'Derby-Sieg für ' . $homeName;
@@ -125,10 +135,32 @@ class RivalriesPlugin {
 		}
 
 		$message .= ' Die Rivalitätsstärke lag bei ' . (int) $derbyInfo['strength'] . ' von 100.';
-		self::insertNews($websoccer, $db, $title, $message, (int) $match->id);
+		$score = ($event == 'derby_result_guest_win') ? ($guestGoals . ':' . $homeGoals) : ($homeGoals . ':' . $guestGoals);
+		self::insertNews($websoccer, $db, $title, $message, (int) $match->id, $event, $match, array(
+			'home' => $homeName,
+			'guest' => $guestName,
+			'score' => $score
+		));
 	}
 
-	private static function insertNews(WebSoccer $websoccer, DbConnection $db, $title, $message, $matchId) {
+	private static function insertNews(WebSoccer $websoccer, DbConnection $db, $title, $message, $matchId, $event = '', $match = null, $context = array()) {
+		// CM23 NewsFeed: Auswahl, eine News pro Spiel, Text in der Sprache des Lesers
+		if (strlen($event) && $match && class_exists('NewsFeedDataService')) {
+			NewsFeedDataService::publish($websoccer, $db, array(
+				'event' => $event,
+				'source' => 'rivalries',
+				'team_id' => (int) $match->homeTeam->id,
+				'team2_id' => (int) $match->guestTeam->id,
+				'match_id' => (int) $matchId,
+				'context' => $context,
+				'title' => $title,
+				'message' => $message,
+				'link_text' => 'Zum Spiel',
+				'link_url' => $websoccer->getInternalUrl('match', 'id=' . (int) $matchId)
+			));
+			return;
+		}
+
 		$db->queryInsert(
 			array(
 				'datum' => $websoccer->getNowAsTimestamp(),

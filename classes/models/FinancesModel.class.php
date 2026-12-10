@@ -49,14 +49,17 @@ class FinancesModel implements IModel {
 		
 		$team = TeamsDataService::getTeamSummaryById($this->_websoccer, $this->_db, $teamId);
 		
-		$count = BankAccountDataService::countAccountStatementsOfTeam($this->_websoccer, $this->_db, $teamId);
-		$eps = $this->_websoccer->getConfig("entries_per_page");
-		$paginator = new Paginator($count, $eps, $this->_websoccer);
+		// CM23 Task 1213: nach ganzen Tagen blaettern, damit die Tagessummen alle Buchungen des Tages enthalten.
+		$eps = max(1, (int) $this->_websoccer->getConfig("entries_per_page"));
+		$statementPages = BankAccountDataService::getAccountStatementDayPages($this->_websoccer, $this->_db, $teamId, $eps);
+		$paginator = new Paginator(count($statementPages), 1, $this->_websoccer);
+		$paginator->pageNo = min($paginator->pageNo, max(1, count($statementPages)));
 		
-		if ($count > 0) {
-			$statements = BankAccountDataService::getAccountStatementsOfTeam($this->_websoccer, $this->_db, $teamId, $paginator->getFirstIndex(), $eps);
-		} else {
-			$statements = array();
+		$statements = array();
+		if (count($statementPages) > 0) {
+			$statementPage = $statementPages[$paginator->pageNo - 1];
+			$statements = BankAccountDataService::getAccountStatementsOfTeamInPeriod($this->_websoccer, $this->_db, $teamId,
+				$statementPage["from"], $statementPage["to"]);
 		}
 		
 		$statementGroups = $this->_groupStatementsByDate($statements);

@@ -225,87 +225,12 @@ class PlayersStrengthDataService {
         $result->free();
     }
     
+    /**
+     * CM23 Task 1215: Die alte Formel ist abgeschaltet. Es gilt nur noch PlayerMarketValueDataService.
+     */
     public static function calculatePlayerStats(WebSoccer $websoccer, DbConnection $db, $playerId, $persist = true) {
-        
-        $player_data = PlayersDataService::getPlayerById($websoccer, $db, $playerId);
-        if (!isset($playerId)) {
-            $playerId = $player_data['player_id'];
-        }
-        
-        $position = $player_data['player_position'];
-        $note_schnitt = round($player_data['player_avg_grade'], 2);
-        $vertrag_spiele = $player_data['player_contract_matches'];
-        
-        // Define weight factors for each position
-        $position_weights = [
-            "goaly" => [0.75, 0.75, 0.25, 1, 0.5, 0.5, 0.5, 2, 1.75, 0.5, 1.5],
-            "defense" => [1, 0.5, 1.5, 1.5, 0.5, 1, 0.5, 1.25, 1, 0.75, 0.5],
-            "midfield" => [1.5, 1, 0.5, 1, 1, 0.5, 1, 1, 1, 1, 0.5],
-            "striker" => [1.3, 1.6, 1.3, 0.5, 0.5, 1.5, 0.5, 0.5, 0.5, 1.3, 0.5]
-        ];
-        
-        // Extract weights based on position
-        [
-        $w_passing, $w_shooting, $w_heading, $w_tackling, $w_freekick,
-        $w_pace, $w_creativity, $w_influence, $w_flair, $w_penalty,
-        $w_penalty_killing
-        ] = $position_weights[$position] ?? array_fill(0, 11, 1); // Default to 1 if position is missing
-        
-        // Calculate player strength
-        $strength = round(((
-            ($w_passing * $player_data['player_strength_passing']) +
-            ($w_shooting * $player_data['player_strength_shooting']) +
-            ($w_heading * $player_data['player_strength_heading']) +
-            ($w_tackling * $player_data['player_strength_tackling']) +
-            ($w_freekick * $player_data['player_strength_freekick']) +
-            ($w_pace * $player_data['player_strength_pace']) +
-            ($w_creativity * $player_data['player_strength_creativity']) +
-            ($w_influence * $player_data['player_strength_influence']) +
-            ($w_flair * $player_data['player_strength_flair']) +
-            ($w_penalty * $player_data['player_strength_penalty']) +
-            ($w_penalty_killing * $player_data['player_strength_penalty_killing'])
-            ) / 10 + $note_schnitt) * ($vertrag_spiele / 60), 0);
-        
-        // Calculate market value
-        $age = $player_data['player_age'];
-        $age_factor = max(0.5, 1 - (($age - 28) * 0.02));
-        
-        $position_factors = [
-            "goaly" => 0.9,
-            "defense" => 0.95,
-            "midfield" => 1,
-            "striker" => 1.05
-        ];
-        $position_factor = $position_factors[$position] ?? 1; // Default to 1
-        
-        $talent_factor = ($player_data['player_strength_talent'] > 5) ? 1.4 : ($player_data['player_strength_talent'] / 5);
-        
-        if ($player_data['player_strength_max'] < 1) {
-            $player_data['player_strength_max'] = $player_data['player_strength'];
-        }
-        $max_factor = max(1, 100 - $player_data['player_strength_max']);
-        $w_staerke_max_factor = $player_data['player_strength'] / $max_factor;
-        
-        $start_value = $websoccer->getConfig('transfermarket_value_per_strength');
-        $marketValueFactor = 1.0;
-        if (class_exists('FinanceRegulationDataService')) {
-            $marketValueFactor = FinanceRegulationDataService::getMarketValueFactor($websoccer, $db);
-        }
-        $traitMarketValueMultiplier = 1.0;
-        if (class_exists('PlayerTraitsDataService')) {
-            $traitMarketValueMultiplier = PlayerTraitsDataService::getMarketValueMultiplier($websoccer, $db, $player_data);
-        }
-        $marketvalue = round($start_value * $position_factor * $w_staerke_max_factor * $talent_factor * $age_factor * $strength * $marketValueFactor * $traitMarketValueMultiplier, 0);
-        
-        // Update database only when this is not a preview calculation.
-        if ($persist) {
-            $now = $websoccer->getNowAsTimestamp();
-            $db->executeQuery("UPDATE ". $websoccer->getConfig('db_prefix') ."_spieler
-                                SET w_staerke_calc='$strength', marktwert='$marketvalue', on_update='".$now."'
-                                WHERE id='$playerId'");
-        }
-
-        return ["strength" => $strength, "market_value" => $marketvalue];
+        $calculation = PlayerMarketValueDataService::recalculatePlayer($websoccer, $db, (int) $playerId, $persist);
+        return array("strength" => $calculation['strength'], "market_value" => $calculation['market_value']);
     }
     
 	

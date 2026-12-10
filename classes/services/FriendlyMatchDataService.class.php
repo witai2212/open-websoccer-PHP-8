@@ -13,8 +13,8 @@
  * ein anderer Verein nimmt es an. Dadurch entsteht ein Spiel vom Typ 'Freundschaft'.
  *
  * Regeln:
- * - nur an spielfreien Tagen: Mittwoch/Donnerstag (keine Liga-Wochentage) und
- *   keiner der beiden Vereine hat an diesem Tag ein anderes Spiel
+ * - an jedem Tag, an dem keiner der beiden Vereine ein anderes Spiel hat
+ *   (Spielplan 2 Saisons; erlaubte Wochentage per friendly_weekdays, Standard alle)
  * - max. friendly_max_per_week Freundschaftsspiele je Verein und Kalenderwoche (Mo-So)
  * - Zuschauereinnahmen 50/50 (SimulationAudienceCalculator)
  * - CPU-Vereine nehmen Gesuche zufaellig an und stellen selbst Gesuche ein
@@ -51,15 +51,16 @@ class FriendlyMatchDataService {
     }
 
     public static function getAllowedWeekdays(WebSoccer $websoccer) {
-        // ISO-8601: 1 = Montag ... 7 = Sonntag. Liga: Fr-Di, Pokal: Di-Do (abends).
+        // ISO-8601: 1 = Montag ... 7 = Sonntag. Liga: Sa-Di, Pokale: Mi-Fr.
+        // Spielplan 2 Saisons: Standard alle Tage; ob der Verein frei ist, prüft validateTeamForDate.
         $days = array();
-        foreach (explode(',', (string) self::cfg($websoccer, 'friendly_weekdays', '3,4')) as $day) {
+        foreach (explode(',', (string) self::cfg($websoccer, 'friendly_weekdays', '1,2,3,4,5,6,7')) as $day) {
             $day = (int) trim($day);
             if ($day >= 1 && $day <= 7) {
                 $days[] = $day;
             }
         }
-        return count($days) ? $days : array(3, 4);
+        return count($days) ? $days : array(1, 2, 3, 4, 5, 6, 7);
     }
 
     private static function getKickoff(WebSoccer $websoccer) {

@@ -232,7 +232,10 @@
             navweight="1"
             role="user"
             parentItem="myteam"
-            model="MyScheduleModel" />
+            model="MyScheduleModel">
+            <script file="schedule-calendar.js?v=1" />
+            <css file="schedule-calendar.css?v=1" />
+        </page>
     </pages> 
     
     <blocks>

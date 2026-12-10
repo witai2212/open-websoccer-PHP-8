@@ -1,5 +1,7 @@
 <?php
 // CM23 | 2026-10-12 | Revision 1 | Transfer-Entscheidungs-Log (Grundlage fuer Auswertung und spaeteres KI-Training)
+// CM23 | 2026-12-09 | Revision 2 | Tabelle klein halten: Standard 0 Alternativen (vorher 8, = 87 % der Zeilen),
+//                                  Aufbewahrung 90 Tage (vorher 180), Aufraeumen in Haeppchen statt in einem Rutsch.
 //
 // Ergaenzt cm23_transfer_audit (WAS wurde geboten) um den Entscheidungskontext (WARUM / WAS STAND ZUR WAHL):
 //   cm23_transfer_decision            - eine Zeile je Entscheidung eines Clubs (CPU-Lauf pro Team bzw. User-Gebot):
@@ -14,9 +16,9 @@
 // Das Logging darf den Transferablauf nie stoeren: alle Fehler werden geschluckt.
 // Konfiguration (alle optional, config.inc.php):
 //   transfer_decision_log_enabled          "1" (Standard) / "0"
-//   transfer_decision_log_alternatives     Anzahl gespeicherter Alternativen je Entscheidung, Standard 8
+//   transfer_decision_log_alternatives     Anzahl gespeicherter Alternativen je Entscheidung, Standard 0 (vorher 8)
 //   transfer_decision_log_nobid_sample     % der CPU-Entscheidungen OHNE Gebot, die trotzdem geloggt werden, Standard 2
-//   transfer_decision_log_retention_days   Aufbewahrung in Tagen, Standard 180 (0 = unbegrenzt)
+//   transfer_decision_log_retention_days   Aufbewahrung in Tagen, Standard 90 (0 = unbegrenzt)
 
 class TransferDecisionLogDataService {
 
@@ -28,9 +30,10 @@ class TransferDecisionLogDataService {
     const OUTCOME_BID_REJECTED = 'bid_rejected';
     const OUTCOME_NOT_CHOSEN = 'not_chosen';
 
-    const DEFAULT_ALTERNATIVES = 8;
+    const DEFAULT_ALTERNATIVES = 0;
     const DEFAULT_NOBID_SAMPLE = 2;
-    const DEFAULT_RETENTION_DAYS = 180;
+    const DEFAULT_RETENTION_DAYS = 90;
+    const CLEANUP_BATCH = 20000; // Zeilen je Tabelle und Aufraeum-Durchgang (kurze Sperren auf dem Shared Host)
     const CLEANUP_CHANCE = 200; // 1 von n Commits raeumt alte Zeilen auf
 
     private static $runId = 0;
@@ -390,8 +393,9 @@ class TransferDecisionLogDataService {
         if ($days <= 0) return;
         $p = $websoccer->getConfig('db_prefix');
         $cutoff = (int) $websoccer->getNowAsTimestamp() - $days * 86400;
-        $db->executeQuery("DELETE FROM ". $p ."_transfer_decision_candidate WHERE created_at < ". $cutoff);
-        $db->executeQuery("DELETE FROM ". $p ."_transfer_decision WHERE created_at < ". $cutoff);
+        // in Haeppchen: ein grosser DELETE wuerde die Tabelle lange sperren und auf dem Shared Host abbrechen
+        $db->executeQuery("DELETE FROM ". $p ."_transfer_decision_candidate WHERE created_at < ". $cutoff ." ORDER BY created_at LIMIT ". self::CLEANUP_BATCH);
+        $db->executeQuery("DELETE FROM ". $p ."_transfer_decision WHERE created_at < ". $cutoff ." ORDER BY created_at LIMIT ". self::CLEANUP_BATCH);
     }
 
     private static function f($row, $key) {

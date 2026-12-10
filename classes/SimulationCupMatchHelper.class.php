@@ -476,7 +476,8 @@ class SimulationCupMatchHelper {
     }
 
     /**
-     * Resolves a conflict-free evening cup timestamp on Tuesday, Wednesday or Thursday.
+     * Resolves a conflict-free cup timestamp on a cup weekday (Wed/Thu/Fri, Spielplan 2 Saisons).
+     * The kickoff time of the configured round date is kept.
      */
     private static function resolveCupMatchTimestamp(
         WebSoccer $websoccer,
@@ -506,8 +507,8 @@ class SimulationCupMatchHelper {
             $configuredTimestamp,
             SeasonRolloverScheduleService::getCupWeekdays(),
             array(array(
-                SeasonRolloverScheduleService::CUP_KICKOFF_HOUR,
-                SeasonRolloverScheduleService::CUP_KICKOFF_MINUTE
+                (int) date('G', $configuredTimestamp),
+                (int) date('i', $configuredTimestamp)
             )),
             8
         );

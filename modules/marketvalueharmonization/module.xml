@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE module SYSTEM "../module.dtd">
 <module version="1.0.0">
+    <settings>
+        <setting id="market_value_quality_exponent" category="transfermarket" type="text" default="7.7" />
+        <setting id="market_value_daily_step_percent" category="transfermarket" type="number" default="10" />
+        <setting id="market_value_daily_batch_size" category="transfermarket" type="number" default="2500" />
+    </settings>
     <admin>
         <adminpage id="market_value_harmonization" permissionrole="r_admin" navcategory="league" filename="market-value-harmonization"/>
     </admin>

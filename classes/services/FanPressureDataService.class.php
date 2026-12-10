@@ -883,10 +883,10 @@ class FanPressureDataService {
             self::createStoryNotification($websoccer, $db, $i18n, (int) $team['user_id'], (int) $teamId, $reasonKey, $moodChange, $pressureChange, $boardChange, $chemistryChange, $newMood, $newPressure, $newBoard);
         }
         if (isset($rule['create_news']) && $rule['create_news'] == '1') {
-            self::createStoryNews($websoccer, $db, $i18n, $team, $reasonKey, $context, (int) $storyId, $moodChange, $pressureChange, $boardChange, $chemistryChange);
+            self::createStoryNews($websoccer, $db, $i18n, $team, $reasonKey, $context, (int) $storyId, $moodChange, $pressureChange, $boardChange, $chemistryChange, (int) $matchId);
         }
 
-        self::maybeCreateExtremeNews($websoccer, $db, $i18n, $team['name'], $newMood);
+        self::maybeCreateExtremeNews($websoccer, $db, $i18n, $team['name'], $newMood, $oldMood, (int) $teamId, (int) $matchId);
         self::maybeCreateInterview($websoccer, $db, $i18n, $team, $rule, $reasonKey, $matchId, $context);
         self::maybeCreateBoardThresholdStory($websoccer, $db, $i18n, $team, $newBoard, $matchId);
     }
@@ -991,13 +991,35 @@ class FanPressureDataService {
         );
     }
 
-    private static function maybeCreateExtremeNews(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $teamName, $newMood) {
+    private static function maybeCreateExtremeNews(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $teamName, $newMood, $oldMood = null, $teamId = 0, $matchId = 0) {
         if (!self::getOptionalBooleanConfig($websoccer, 'fanpressure_create_extreme_news', TRUE)) {
             return;
         }
 
         $newMood = self::normalizePercent($newMood);
         if ($newMood > 20 && $newMood < 90) {
+            return;
+        }
+
+        // CM23 NewsFeed: nur beim Überschreiten der Schwelle (Kipp-Moment), nicht bei jeder Änderung
+        if (class_exists('NewsFeedDataService') && NewsFeedDataService::isEnabled($websoccer) && $oldMood !== null && (int) $teamId > 0) {
+            $oldMood = self::normalizePercent($oldMood);
+            $crossedHigh = ($newMood >= 90 && $oldMood < 90);
+            $crossedLow = ($newMood <= 20 && $oldMood > 20);
+            if (!$crossedHigh && !$crossedLow) {
+                return;
+            }
+            $titleKey = $crossedLow ? 'fanpressure_news_low_title' : 'fanpressure_news_high_title';
+            $messageKey = $crossedLow ? 'fanpressure_news_low_message' : 'fanpressure_news_high_message';
+            NewsFeedDataService::publish($websoccer, $db, array(
+                'event' => $crossedLow ? 'mood_low' : 'mood_high',
+                'source' => 'fanpressure',
+                'team_id' => (int) $teamId,
+                'match_id' => (int) $matchId,
+                'context' => array('team' => $teamName),
+                'title' => self::replaceMessagePlaceholders($i18n->getMessage($titleKey), array('team' => $teamName, 'mood' => $newMood)),
+                'message' => self::replaceMessagePlaceholders($i18n->getMessage($messageKey), array('team' => $teamName, 'mood' => $newMood))
+            ));
             return;
         }
 
@@ -1303,9 +1325,26 @@ class FanPressureDataService {
         );
     }
 
-    private static function createStoryNews(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $team, $eventKey, $context, $storyId, $moodChange, $pressureChange, $boardChange, $chemistryChange) {
+    private static function createStoryNews(WebSoccer $websoccer, DbConnection $db, I18n $i18n, $team, $eventKey, $context, $storyId, $moodChange, $pressureChange, $boardChange, $chemistryChange, $matchId = 0) {
         $title = self::buildStoryTitle($i18n, $team, $eventKey, $context);
         $message = self::buildStoryMessage($i18n, $team, $eventKey, $context, $moodChange, $pressureChange, $boardChange, $chemistryChange);
+
+        // CM23 NewsFeed: Auswahl, eine News pro Spiel, Text in der Sprache des Lesers
+        if (class_exists('NewsFeedDataService')) {
+            $newsId = NewsFeedDataService::publish($websoccer, $db, array(
+                'event' => NewsFeedDataService::eventFromFanPressureKey($eventKey),
+                'source' => 'fanpressure',
+                'team_id' => (int) $team['id'],
+                'match_id' => (int) $matchId,
+                'context' => is_array($context) ? $context : array(),
+                'title' => $title,
+                'message' => $message
+            ));
+            if ($newsId > 0 && (int) $storyId > 0) {
+                $db->queryUpdate(array('news_id' => (int) $newsId), $websoccer->getConfig('db_prefix') . '_fanpressure_story_log', 'id = %d', (int) $storyId);
+            }
+            return;
+        }
 
         $existing = $db->querySelect('id', $websoccer->getConfig('db_prefix') . '_news', 'datum >= %d AND titel = \'%s\'', array($websoccer->getNowAsTimestamp() - 86400, $title), 1);
         $row = $existing->fetch_array();

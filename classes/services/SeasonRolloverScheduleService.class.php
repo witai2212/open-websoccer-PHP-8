@@ -3,6 +3,10 @@
 
   Season rollover schedule helpers for OpenWebSoccer-Sim.
   CM23 Task 1002 | 24.08.2026 | Revision 2
+  CM23 Spielplan 2 Saisons/Jahr | 08.12.2026 | Revision 3
+    - Liga: zwei Muster (Sa/Mo bzw. So/Di), ein Spieltag komplett an einem Tag,
+      Anstoßzeit pro Liga gestaffelt, Standard 23 Ligawochen (2 Spieltage pro Woche)
+    - Pokale: Mi CL/Libertadores, Do EL/Sudamericana/Concacaf, Fr nationaler Pokal (gestaffelt)
 
 ******************************************************/
 
@@ -19,10 +23,34 @@ class SeasonRolloverScheduleService {
     const CUP_KICKOFF_HOUR = 20;
     const CUP_KICKOFF_MINUTE = 0;
 
-    // CM23 sanity_correction Punkt 18: maximale Saisonlaenge in Wochen.
-    // Ligen mit mehr Spieltagen spielen in einzelnen Wochen zwei Spieltage (englische Woche).
-    // 46 = laengste Liga mit einem Spieltag pro Woche (24 Teams, 2 Runden).
-    const DEFAULT_LEAGUE_MAX_WEEKS = 46;
+    // CM23 Spielplan: Ligawochen pro Saison. 23 = laengste Liga (24 Teams, 46 Spieltage)
+    // mit 2 Spieltagen pro Woche -> zusammen mit Finals und Saisonwechsel 2 Saisons pro Jahr.
+    // Kleinere Ligen werden auf dieselbe Laenge gestreckt.
+    const DEFAULT_LEAGUE_MAX_WEEKS = 23;
+
+    // Wochentage (ISO-8601: 1 = Mo ... 7 = So)
+    const WEEKDAY_NATIONAL_CUP = 5;       // Freitag
+    const WEEKDAY_CHAMPIONS_LEAGUE = 3;   // Mittwoch (auch Copa Libertadores)
+    const WEEKDAY_EURO_LEAGUE = 4;        // Donnerstag (auch Copa Sudamericana, Concacaf)
+
+    // Muster der Ligatage, als Abstand zum Freitag der Spielwoche: A = Sa/Mo, B = So/Di
+    const LEAGUE_PATTERN_A = 'A';
+    const LEAGUE_PATTERN_B = 'B';
+
+    /** Anstoßzeiten (Stunde) für Ligen, auf die die Ligen verteilt werden. */
+    public static function getLeagueKickoffHours() {
+        return array(10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
+    }
+
+    /** Anstoßzeiten (Stunde) für den nationalen Pokal am Freitag. */
+    public static function getNationalCupKickoffHours() {
+        return array(10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21);
+    }
+
+    /** Tage innerhalb der Spielwoche (Abstand zum Freitag) für ein Muster. */
+    public static function getLeaguePatternOffsets($pattern) {
+        return ($pattern === self::LEAGUE_PATTERN_B) ? array(2, 4) : array(1, 3);
+    }
 
     public static function parseGermanDate($dateString, $hour = 15, $minute = 0) {
         $dateString = trim((string) $dateString);
@@ -88,11 +116,15 @@ class SeasonRolloverScheduleService {
     }
 
     public static function getLeagueWeekdays() {
-        return array(5, 6, 7, 1, 2);
+        return array(6, 7, 1, 2);
     }
 
+    /**
+     * Alle Pokaltage (Mi, Do, Fr). Wird als Ausweich-Menge genutzt, wenn ein Pokalspiel
+     * nicht an seinem eigentlichen Wochentag stattfinden kann.
+     */
     public static function getCupWeekdays() {
-        return array(2, 3, 4);
+        return array(self::WEEKDAY_CHAMPIONS_LEAGUE, self::WEEKDAY_EURO_LEAGUE, self::WEEKDAY_NATIONAL_CUP);
     }
 
     public static function teamsHaveMatchOnDay(WebSoccer $websoccer, DbConnection $db, array $teamIds, $timestamp) {
@@ -240,9 +272,9 @@ class SeasonRolloverScheduleService {
     }
 
     /**
-     * CM23 Punkt 18: Anzahl Spielwochen der Saison.
+     * CM23 Punkt 18 / Spielplan 2 Saisons: Anzahl Ligawochen der Saison.
      * Ohne Deckel (maxWeeks < 1) oder wenn alle Ligen hineinpassen, eine Woche pro Spieltag.
-     * Sonst gedeckelt; hoechstens 2 Spieltage pro Woche (daher maxMatchdays <= 2 * maxWeeks - 1).
+     * Sonst gedeckelt; hoechstens 2 Spieltage pro Woche (maxMatchdays <= 2 * maxWeeks).
      */
     public static function getSeasonWeekCount($maxMatchdays, $maxWeeks = self::DEFAULT_LEAGUE_MAX_WEEKS) {
         $maxMatchdays = (int) $maxMatchdays;
@@ -252,14 +284,162 @@ class SeasonRolloverScheduleService {
             return $maxMatchdays;
         }
 
-        if ($maxMatchdays > (2 * $maxWeeks) - 1) {
+        if ($maxMatchdays > 2 * $maxWeeks) {
             throw new Exception(
-                'Saisonlänge zu kurz: ' . $maxMatchdays . ' Spieltage passen auch mit englischen Wochen nicht in '
-                . $maxWeeks . ' Wochen (höchstens ' . ((2 * $maxWeeks) - 1) . ' Spieltage). Bitte "Max. Saisonwochen" erhöhen.'
+                'Saisonlänge zu kurz: ' . $maxMatchdays . ' Spieltage passen auch mit 2 Spieltagen pro Woche nicht in '
+                . $maxWeeks . ' Wochen (höchstens ' . (2 * $maxWeeks) . ' Spieltage). Bitte "Ligawochen" erhöhen.'
             );
         }
 
         return $maxWeeks;
+    }
+
+    /**
+     * Spielplan 2 Saisons: Platz eines Spieltags im Raster der Saison.
+     * Jede Woche hat zwei Plätze (erster und zweiter Ligatag des Musters).
+     * Die Spieltage werden gleichmäßig verteilt; der erste liegt auf Platz 0, der letzte auf dem letzten Platz,
+     * damit alle Ligen in derselben Woche enden. Da nie mehr Spieltage als Plätze existieren,
+     * bekommt jeder Spieltag einen eigenen Platz.
+     */
+    public static function getMatchdaySlotIndex($matchdayIndex, $matchdayCount, $seasonWeeks) {
+        $slotCount = 2 * max(1, (int) $seasonWeeks);
+        $matchdayCount = (int) $matchdayCount;
+        if ($matchdayCount <= 1) {
+            return $slotCount - 1;
+        }
+        return (int) round((int) $matchdayIndex * ($slotCount - 1) / ($matchdayCount - 1));
+    }
+
+    /**
+     * Spielplan 2 Saisons: Termin (Datum + Anstoßzeit der Liga) eines Spieltags.
+     *
+     * @param array $leagueSlot array('pattern' => 'A'|'B', 'hour' => int, 'minute' => int)
+     */
+    public static function getLeagueMatchdayTimestamp($firstLeagueFridayTimestamp, $matchdayIndex, $matchdayCount, $seasonWeeks, array $leagueSlot) {
+        $slotIndex = self::getMatchdaySlotIndex($matchdayIndex, $matchdayCount, $seasonWeeks);
+        $week = (int) floor($slotIndex / 2);
+        $offsets = self::getLeaguePatternOffsets(isset($leagueSlot['pattern']) ? $leagueSlot['pattern'] : self::LEAGUE_PATTERN_A);
+        $hour = isset($leagueSlot['hour']) ? (int) $leagueSlot['hour'] : self::LEAGUE_KICKOFF_HOUR;
+        $minute = isset($leagueSlot['minute']) ? (int) $leagueSlot['minute'] : self::LEAGUE_KICKOFF_MINUTE;
+        return self::addDays((int) $firstLeagueFridayTimestamp, $week * 7 + $offsets[$slotIndex % 2], $hour, $minute);
+    }
+
+    /**
+     * Spielplan 2 Saisons: verteilt die Ligen auf die Muster (Sa/Mo bzw. So/Di) und auf Anstoßzeiten,
+     * so dass pro Tag und pro Stunde etwa gleich viele Spiele angesetzt sind.
+     * Deterministisch (gleiche Eingabe -> gleicher Plan), damit der stapelweise Saisonwechsel
+     * in jedem Request denselben Plan erhält.
+     *
+     * @param array $leagues Liste von array('league_id' => int, 'team_count' => int)
+     * @return array league_id (string) => array('pattern', 'hour', 'minute')
+     */
+    public static function buildLeagueSlotPlan(array $leagues) {
+        $items = array();
+        foreach ($leagues as $league) {
+            $leagueId = (int) $league['league_id'];
+            if ($leagueId < 1) {
+                continue;
+            }
+            $items[] = array('league_id' => $leagueId, 'matches' => (int) floor(max(0, (int) $league['team_count']) / 2));
+        }
+        usort($items, function ($a, $b) {
+            if ($a['matches'] != $b['matches']) {
+                return ($a['matches'] > $b['matches']) ? -1 : 1;
+            }
+            return $a['league_id'] - $b['league_id'];
+        });
+
+        $hours = self::getLeagueKickoffHours();
+        $patternLoad = array(self::LEAGUE_PATTERN_A => 0, self::LEAGUE_PATTERN_B => 0);
+        $hourLoad = array(self::LEAGUE_PATTERN_A => array(), self::LEAGUE_PATTERN_B => array());
+        foreach ($hours as $hour) {
+            $hourLoad[self::LEAGUE_PATTERN_A][$hour] = 0;
+            $hourLoad[self::LEAGUE_PATTERN_B][$hour] = 0;
+        }
+
+        $plan = array();
+        foreach ($items as $item) {
+            $pattern = ($patternLoad[self::LEAGUE_PATTERN_B] < $patternLoad[self::LEAGUE_PATTERN_A]) ? self::LEAGUE_PATTERN_B : self::LEAGUE_PATTERN_A;
+            $bestHour = $hours[0];
+            foreach ($hours as $hour) {
+                if ($hourLoad[$pattern][$hour] < $hourLoad[$pattern][$bestHour]) {
+                    $bestHour = $hour;
+                }
+            }
+            $patternLoad[$pattern] += $item['matches'];
+            $hourLoad[$pattern][$bestHour] += $item['matches'];
+            $plan[(string) $item['league_id']] = array('pattern' => $pattern, 'hour' => $bestHour, 'minute' => 0);
+        }
+        return $plan;
+    }
+
+    /**
+     * Spielplan 2 Saisons: verteilt die nationalen Pokale auf Anstoßzeiten am Freitag.
+     *
+     * @param array $cups Liste von array('name' => string, 'teams' => int)
+     * @return array name => hour
+     */
+    public static function buildNationalCupKickoffPlan(array $cups) {
+        usort($cups, function ($a, $b) {
+            if ((int) $a['teams'] != (int) $b['teams']) {
+                return ((int) $a['teams'] > (int) $b['teams']) ? -1 : 1;
+            }
+            return strcmp((string) $a['name'], (string) $b['name']);
+        });
+        $hours = self::getNationalCupKickoffHours();
+        $load = array();
+        $count = array();
+        foreach ($hours as $hour) {
+            $load[$hour] = 0;
+            $count[$hour] = 0;
+        }
+        $plan = array();
+        foreach ($cups as $cup) {
+            // Pokale mit Spielen: geringste Last, bei Gleichstand wenigste Pokale.
+            // Pokale ohne aktuell angesetzte Spiele (nächste Runde noch nicht ausgelost): reihum auf die Stunden
+            // mit den wenigsten Pokalen, damit ihre späteren Runden nicht alle zur selben Zeit beginnen.
+            $withoutMatches = ((int) $cup['teams'] <= 0);
+            $bestHour = $hours[0];
+            foreach ($hours as $hour) {
+                if ($withoutMatches) {
+                    $better = ($count[$hour] < $count[$bestHour]) || ($count[$hour] == $count[$bestHour] && $load[$hour] < $load[$bestHour]);
+                } else {
+                    $better = ($load[$hour] < $load[$bestHour]) || ($load[$hour] == $load[$bestHour] && $count[$hour] < $count[$bestHour]);
+                }
+                if ($better) {
+                    $bestHour = $hour;
+                }
+            }
+            $load[$bestHour] += (int) floor((int) $cup['teams'] / 2);
+            $count[$bestHour]++;
+            $plan[(string) $cup['name']] = $bestHour;
+        }
+        return $plan;
+    }
+
+    /**
+     * Spielplan 2 Saisons: Plan für die gegebenen Liga-Saisons (liest die Teamzahl aus der DB).
+     */
+    public static function getLeagueSlotPlanForSeasons(WebSoccer $websoccer, DbConnection $db, array $seasons) {
+        $leagues = array();
+        foreach ($seasons as $season) {
+            $leagueId = (int) $season['league_id'];
+            $teamCount = isset($season['team_count']) ? (int) $season['team_count'] : count(self::getLeagueTeamIds($websoccer, $db, $leagueId));
+            $leagues[] = array('league_id' => $leagueId, 'team_count' => $teamCount);
+        }
+        return self::buildLeagueSlotPlan($leagues);
+    }
+
+    /**
+     * Spielplan 2 Saisons: Ligatermine liegen auf Sa–Di, Pokale auf Mi–Fr. Hat ein Team an dem Tag
+     * trotzdem schon ein Pflichtspiel (z. B. von Hand angelegt), wird abgebrochen statt doppelt angesetzt.
+     */
+    public static function assertLeagueMatchDayFree(WebSoccer $websoccer, DbConnection $db, $leagueId, $matchdayNumber, array $teamIds, $timestamp) {
+        if (self::teamsHaveMatchOnDay($websoccer, $db, $teamIds, $timestamp)) {
+            throw new Exception('Liga ' . (int) $leagueId . ', Spieltag ' . (int) $matchdayNumber . ': Team '
+                . implode('/', array_map('intval', $teamIds)) . ' hat am ' . self::formatGermanDate($timestamp)
+                . ' bereits ein Pflichtspiel.');
+        }
     }
 
     /**
@@ -352,9 +532,10 @@ class SeasonRolloverScheduleService {
     }
 
     public static function getNationalCupFinalTimestamp($commonLeagueEndTimestamp) {
+        // Spielplan 2 Saisons: Finale am Freitag nach dem letzten Ligatag
         return self::nextWeekdayStrictlyAfter(
             (int) $commonLeagueEndTimestamp,
-            2,
+            self::WEEKDAY_NATIONAL_CUP,
             self::CUP_KICKOFF_HOUR,
             self::CUP_KICKOFF_MINUTE
         );
@@ -377,7 +558,13 @@ class SeasonRolloverScheduleService {
         );
     }
 
-    public static function buildEvenlyDistributedCupRoundDates($startTimestamp, $finalTimestamp, $roundCount, array $blackoutTimestamps = array()) {
+    /**
+     * @param array|null $allowedWeekdays Wochentage des Wettbewerbs (Spielplan 2 Saisons), Standard: alle Pokaltage
+     * @param int|null $kickoffHour Anstoßzeit, Standard CUP_KICKOFF_HOUR
+     */
+    public static function buildEvenlyDistributedCupRoundDates($startTimestamp, $finalTimestamp, $roundCount, array $blackoutTimestamps = array(), $allowedWeekdays = null, $kickoffHour = null, $kickoffMinute = null) {
+        $kickoffHour = ($kickoffHour === null) ? self::CUP_KICKOFF_HOUR : (int) $kickoffHour;
+        $kickoffMinute = ($kickoffMinute === null) ? self::CUP_KICKOFF_MINUTE : (int) $kickoffMinute;
         $roundCount = (int) $roundCount;
         if ($roundCount < 1) {
             return array();
@@ -395,11 +582,11 @@ class SeasonRolloverScheduleService {
             $blackoutDays[date('Y-m-d', (int) $blackoutTimestamp)] = true;
         }
 
-        $allowedWeekdays = self::getCupWeekdays();
+        $allowedWeekdays = (is_array($allowedWeekdays) && count($allowedWeekdays)) ? array_map('intval', $allowedWeekdays) : self::getCupWeekdays();
         $candidates = array();
         $cursor = mktime(
-            self::CUP_KICKOFF_HOUR,
-            self::CUP_KICKOFF_MINUTE,
+            $kickoffHour,
+            $kickoffMinute,
             0,
             (int) date('n', $startTimestamp),
             (int) date('j', $startTimestamp),
@@ -407,7 +594,7 @@ class SeasonRolloverScheduleService {
         );
 
         if ($cursor < $startTimestamp) {
-            $cursor = self::addDays($cursor, 1, self::CUP_KICKOFF_HOUR, self::CUP_KICKOFF_MINUTE);
+            $cursor = self::addDays($cursor, 1, $kickoffHour, $kickoffMinute);
         }
 
         while ($cursor <= $finalTimestamp) {
@@ -418,7 +605,7 @@ class SeasonRolloverScheduleService {
                 $candidates[] = $cursor;
             }
 
-            $cursor = self::addDays($cursor, 1, self::CUP_KICKOFF_HOUR, self::CUP_KICKOFF_MINUTE);
+            $cursor = self::addDays($cursor, 1, $kickoffHour, $kickoffMinute);
         }
 
         $finalDayKey = date('Y-m-d', $finalTimestamp);
@@ -427,8 +614,8 @@ class SeasonRolloverScheduleService {
             && !isset($blackoutDays[$finalDayKey])
         ) {
             $normalizedFinal = mktime(
-                self::CUP_KICKOFF_HOUR,
-                self::CUP_KICKOFF_MINUTE,
+                $kickoffHour,
+                $kickoffMinute,
                 0,
                 (int) date('n', $finalTimestamp),
                 (int) date('j', $finalTimestamp),
@@ -510,55 +697,6 @@ class SeasonRolloverScheduleService {
         return $fullSchedule;
     }
 
-    private static function findLeagueMatchTimestamp(WebSoccer $websoccer, DbConnection $db, array $teamIds, $matchweekFriday, $preferredOffset, $isFinalMatchday, array $allowedOffsets = array(0, 1, 2, 3, 4)) {
-        $preferredOffset = max(0, (int) $preferredOffset);
-
-        if ($isFinalMatchday) {
-            $candidate = self::addDays(
-                $matchweekFriday,
-                4,
-                self::LEAGUE_KICKOFF_HOUR,
-                self::LEAGUE_KICKOFF_MINUTE
-            );
-
-            if (
-                self::isConfiguredCupRoundDay($websoccer, $db, $candidate)
-                || self::teamsHaveMatchOnDay($websoccer, $db, $teamIds, $candidate)
-            ) {
-                throw new Exception(
-                    'Der gemeinsame letzte Ligaspieltag kollidiert mit einem Pokaltermin. '
-                    . 'Bitte die Pokal-Starttermine im Saisonwechsel-Assistenten anpassen.'
-                );
-            }
-
-            return $candidate;
-        }
-
-        // CM23 Punkt 18: nur die fuer diesen Spieltag erlaubten Tage (englische Woche: Fr/Sa bzw. Mo/Di)
-        $offsets = self::rotateAllowedOffsets($allowedOffsets, $preferredOffset);
-
-        foreach ($offsets as $offset) {
-            $candidate = self::addDays(
-                $matchweekFriday,
-                $offset,
-                self::LEAGUE_KICKOFF_HOUR,
-                self::LEAGUE_KICKOFF_MINUTE
-            );
-
-            if (self::isConfiguredCupRoundDay($websoccer, $db, $candidate)) {
-                continue;
-            }
-
-            if (self::teamsHaveMatchOnDay($websoccer, $db, $teamIds, $candidate)) {
-                continue;
-            }
-
-            return $candidate;
-        }
-
-        throw new Exception('Kein konfliktfreier Liga-Termin innerhalb der Spielwoche gefunden.');
-    }
-
     public static function generateLeagueSchedulesForOpenSeasons(WebSoccer $websoccer, DbConnection $db, $firstLeagueFridayTimestamp, $rounds = 2, $maxWeeks = self::DEFAULT_LEAGUE_MAX_WEEKS) {
         $prefix = $websoccer->getConfig('db_prefix');
         $firstLeagueFridayTimestamp = self::nextWeekday(
@@ -602,13 +740,21 @@ class SeasonRolloverScheduleService {
             $preparedSeasons[] = array(
                 'season' => $season,
                 'schedule' => $fullSchedule,
-                'matchday_count' => $matchdayCount
+                'matchday_count' => $matchdayCount,
+                'team_count' => count($teamIds)
             );
         }
 
         $createdMatches = 0;
         $processedSeasons = array();
         $seasonWeeks = self::getSeasonWeekCount($maxMatchdays, $maxWeeks);
+
+        // Spielplan 2 Saisons: Muster (Sa/Mo bzw. So/Di) und Anstoßzeit je Liga
+        $planInput = array();
+        foreach ($preparedSeasons as $preparedSeason) {
+            $planInput[] = array('league_id' => (int) $preparedSeason['season']['league_id'], 'team_count' => (int) $preparedSeason['team_count']);
+        }
+        $slotPlan = self::buildLeagueSlotPlan($planInput);
 
         foreach ($preparedSeasons as $preparedSeason) {
             $season = $preparedSeason['season'];
@@ -617,35 +763,19 @@ class SeasonRolloverScheduleService {
             $leagueId = (int) $season['league_id'];
             $seasonId = (int) $season['season_id'];
 
+            $leagueSlot = isset($slotPlan[(string) $leagueId]) ? $slotPlan[(string) $leagueId] : array('pattern' => self::LEAGUE_PATTERN_A, 'hour' => self::LEAGUE_KICKOFF_HOUR, 'minute' => self::LEAGUE_KICKOFF_MINUTE);
+
             foreach ($fullSchedule as $matchdayIndex => $matches) {
                 $matchdayNumber = $matchdayIndex + 1;
 
-                $weekIndex = self::getMatchdayWeekIndex($matchdayIndex, $matchdayCount, $seasonWeeks);
-                $allowedOffsets = self::getMatchdayAllowedOffsets($matchdayIndex, $matchdayCount, $seasonWeeks);
-
-                $matchweekFriday = self::addDays(
-                    $firstLeagueFridayTimestamp,
-                    $weekIndex * 7,
-                    self::LEAGUE_KICKOFF_HOUR,
-                    self::LEAGUE_KICKOFF_MINUTE
-                );
-
-                $isFinalMatchday = ($matchdayNumber === $matchdayCount);
+                // Spielplan 2 Saisons: der ganze Spieltag an einem Tag zur Anstoßzeit der Liga
+                $timestamp = self::getLeagueMatchdayTimestamp($firstLeagueFridayTimestamp, $matchdayIndex, $matchdayCount, $seasonWeeks, $leagueSlot);
 
                 foreach ($matches as $matchIndex => $match) {
                     $homeTeam = (int) $match[0];
                     $guestTeam = (int) $match[1];
 
-                    $preferredOffset = $isFinalMatchday ? 4 : $matchIndex;
-                    $timestamp = self::findLeagueMatchTimestamp(
-                        $websoccer,
-                        $db,
-                        array($homeTeam, $guestTeam),
-                        $matchweekFriday,
-                        $preferredOffset,
-                        $isFinalMatchday,
-                        $allowedOffsets
-                    );
+                    self::assertLeagueMatchDayFree($websoccer, $db, $leagueId, $matchdayNumber, array($homeTeam, $guestTeam), $timestamp);
 
                     $db->queryInsert(
                         array(
@@ -687,6 +817,7 @@ class SeasonRolloverScheduleService {
             'created_matches' => $createdMatches,
             'maximum_matchdays' => $maxMatchdays,
             'season_weeks' => $seasonWeeks,
+            'league_slot_plan' => $slotPlan,
             'common_league_end' => self::formatGermanDate($commonLeagueEnd) . ' 11:00'
         );
     }

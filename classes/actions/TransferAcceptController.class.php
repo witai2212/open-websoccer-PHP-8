@@ -180,10 +180,13 @@ class TransferAcceptController implements IActionController {
 		$whereCondition = "spieler_id = %d";
 		$this->_db->queryDelete($fromTable, $whereCondition, $offer['spieler_id']);
 		
+		// direct offers to the former club cannot be accepted any more
+		DirectTransfersDataService::deleteOrphanedOffers($this->_websoccer, $this->_db, $offer['spieler_id']);
+		
 		// show success message
 		$this->_websoccer->addFrontMessage(new FrontMessage(MESSAGE_TYPE_SUCCESS, $this->_i18n->getMessage("transferoffers_offer_accept_success"), ""));
 		
-		return "myoffers";
+		return "transfermarket";
 	}
 	
 }

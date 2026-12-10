@@ -274,7 +274,12 @@ class SeasonRolloverWorkflowService {
             $season = $progress['seasons'][(string) $seasonId];
             // CM23 Punkt 18: aeltere Fortschritte ohne season_weeks laufen wie bisher (1 Spieltag pro Woche)
             $seasonWeeks = isset($progress['season_weeks']) ? (int) $progress['season_weeks'] : (int) $progress['maximum_matchdays'];
-            $result = self::generateSingleLeagueSchedule($websoccer, $db, $season, (int) $progress['first_league_friday'], (int) $state['options']['league_rounds'], $seasonWeeks);
+            // Spielplan 2 Saisons: Plan (Muster + Anstoßzeit je Liga) ist deterministisch und wird im Fortschritt gespeichert
+            if (empty($progress['slot_plan']) || !is_array($progress['slot_plan'])) {
+                $progress['slot_plan'] = SeasonRolloverScheduleService::buildLeagueSlotPlan(array_values($progress['seasons']));
+            }
+            $leagueSlot = isset($progress['slot_plan'][(string) $season['league_id']]) ? $progress['slot_plan'][(string) $season['league_id']] : array();
+            $result = self::generateSingleLeagueSchedule($websoccer, $db, $season, (int) $progress['first_league_friday'], (int) $state['options']['league_rounds'], $seasonWeeks, $leagueSlot);
             $progress['processed_ids'][] = $seasonId;
             $batchProcessed[] = $seasonId;
             $batchCreatedMatches += (int) $result['created_matches'];
@@ -344,6 +349,7 @@ class SeasonRolloverWorkflowService {
             'first_league_friday' => $firstLeagueFriday,
             'maximum_matchdays' => $maximumMatchdays,
             'season_weeks' => SeasonRolloverScheduleService::getSeasonWeekCount($maximumMatchdays, SeasonRolloverScheduleService::getMaxWeeksFromOptions($options)),
+            'slot_plan' => SeasonRolloverScheduleService::buildLeagueSlotPlan(array_values($seasonMap)),
             'season_ids' => $seasonIds,
             'seasons' => $seasonMap,
             'processed_ids' => array(),
@@ -356,7 +362,7 @@ class SeasonRolloverWorkflowService {
         );
     }
 
-    private static function generateSingleLeagueSchedule(WebSoccer $websoccer, DbConnection $db, array $season, $firstLeagueFriday, $rounds, $seasonWeeks) {
+    private static function generateSingleLeagueSchedule(WebSoccer $websoccer, DbConnection $db, array $season, $firstLeagueFriday, $rounds, $seasonWeeks, array $leagueSlot = array()) {
         $prefix = $websoccer->getConfig('db_prefix');
         $seasonId = (int) $season['season_id'];
         $leagueId = (int) $season['league_id'];
@@ -380,7 +386,7 @@ class SeasonRolloverWorkflowService {
         if ($seasonWeeks < 1) {
             $seasonWeeks = $matchdayCount;
         }
-        if ($matchdayCount > (2 * $seasonWeeks) - 1 && $matchdayCount > $seasonWeeks) {
+        if ($matchdayCount > 2 * $seasonWeeks) {
             throw new Exception('Liga ' . $leagueId . ': ' . $matchdayCount . ' Spieltage passen nicht in ' . $seasonWeeks . ' Saisonwochen.');
         }
         $createdMatches = 0;
@@ -388,16 +394,12 @@ class SeasonRolloverWorkflowService {
         try {
             foreach ($fullSchedule as $matchdayIndex => $matches) {
                 $matchdayNumber = $matchdayIndex + 1;
-                // CM23 Punkt 18: Verteilung ueber die (ggf. gedeckelte) Saison, englische Wochen bei Bedarf
-                $weekIndex = SeasonRolloverScheduleService::getMatchdayWeekIndex($matchdayIndex, $matchdayCount, $seasonWeeks);
-                $allowedOffsets = SeasonRolloverScheduleService::getMatchdayAllowedOffsets($matchdayIndex, $matchdayCount, $seasonWeeks);
-                $matchweekFriday = SeasonRolloverScheduleService::addDays($firstLeagueFriday, $weekIndex * 7, SeasonRolloverScheduleService::LEAGUE_KICKOFF_HOUR, SeasonRolloverScheduleService::LEAGUE_KICKOFF_MINUTE);
-                $isFinalMatchday = ($matchdayNumber === $matchdayCount);
+                // Spielplan 2 Saisons: der ganze Spieltag an einem Tag (Sa/Mo bzw. So/Di) zur Anstoßzeit der Liga
+                $timestamp = SeasonRolloverScheduleService::getLeagueMatchdayTimestamp($firstLeagueFriday, $matchdayIndex, $matchdayCount, $seasonWeeks, $leagueSlot);
                 foreach ($matches as $matchIndex => $match) {
                     $homeTeam = (int) $match[0];
                     $guestTeam = (int) $match[1];
-                    $preferredOffset = $isFinalMatchday ? 4 : $matchIndex;
-                    $timestamp = self::findLeagueMatchTimestamp($websoccer, $db, array($homeTeam, $guestTeam), $matchweekFriday, $preferredOffset, $isFinalMatchday, $allowedOffsets);
+                    SeasonRolloverScheduleService::assertLeagueMatchDayFree($websoccer, $db, $leagueId, $matchdayNumber, array($homeTeam, $guestTeam), $timestamp);
                     $db->queryInsert(array(
                         'spieltyp' => SeasonRolloverScheduleService::MATCH_TYPE_LEAGUE,
                         'liga_id' => $leagueId,
@@ -438,30 +440,6 @@ class SeasonRolloverWorkflowService {
             }
         }
         return $fullSchedule;
-    }
-
-    private static function findLeagueMatchTimestamp(WebSoccer $websoccer, DbConnection $db, array $teamIds, $matchweekFriday, $preferredOffset, $isFinalMatchday, array $allowedOffsets = array(0, 1, 2, 3, 4)) {
-        $preferredOffset = max(0, (int) $preferredOffset);
-        if ($isFinalMatchday) {
-            $candidate = SeasonRolloverScheduleService::addDays($matchweekFriday, 4, SeasonRolloverScheduleService::LEAGUE_KICKOFF_HOUR, SeasonRolloverScheduleService::LEAGUE_KICKOFF_MINUTE);
-            if (SeasonRolloverScheduleService::isConfiguredCupRoundDay($websoccer, $db, $candidate) || SeasonRolloverScheduleService::teamsHaveMatchOnDay($websoccer, $db, $teamIds, $candidate)) {
-                throw new Exception('Der gemeinsame letzte Ligaspieltag kollidiert mit einem Pokaltermin. Bitte die Pokaltermine anpassen.');
-            }
-            return $candidate;
-        }
-        // CM23 Punkt 18: nur die fuer diesen Spieltag erlaubten Tage (englische Woche: Fr/Sa bzw. Mo/Di)
-        $offsets = SeasonRolloverScheduleService::rotateAllowedOffsets($allowedOffsets, $preferredOffset);
-        foreach ($offsets as $offset) {
-            $candidate = SeasonRolloverScheduleService::addDays($matchweekFriday, $offset, SeasonRolloverScheduleService::LEAGUE_KICKOFF_HOUR, SeasonRolloverScheduleService::LEAGUE_KICKOFF_MINUTE);
-            if (SeasonRolloverScheduleService::isConfiguredCupRoundDay($websoccer, $db, $candidate)) {
-                continue;
-            }
-            if (SeasonRolloverScheduleService::teamsHaveMatchOnDay($websoccer, $db, $teamIds, $candidate)) {
-                continue;
-            }
-            return $candidate;
-        }
-        throw new Exception('Kein konfliktfreier Liga-Termin innerhalb der Spielwoche gefunden.');
     }
 
     public static function createBackup(WebSoccer $websoccer, DbConnection $db, $backupId = null) {

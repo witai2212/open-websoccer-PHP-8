@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="settings_label_newsfeed_enabled">Enable news editor (selection, one news item per match, CPU limit)</message>
+    <message id="settings_label_newsfeed_cpu_max_per_run">Max. news about CPU-only clubs per simulation run</message>
+    <message id="settings_label_newsfeed_world_max_per_run">Of these, max. from leagues without a user club</message>
+    <message id="settings_label_newsfeed_league_retention_days">Keep club and league news (days)</message>
+    <message id="settings_label_newsfeed_world_retention_days">Keep world news (days)</message>
+    <message id="settings_label_newsfeed_debug">News editor: write debug log</message>
+</messages>

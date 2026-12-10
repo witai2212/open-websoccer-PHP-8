@@ -171,12 +171,17 @@ class SimulationAudienceCalculator {
             $guestRevenue = (int) floor($revenue * $guestSharePercent / 100);
             $homeRevenue = $revenue - $guestRevenue;
 
+            // CM23 Task 1214: geteilte Einnahmen eines Freundschaftsspiels im Kontoauszug kenntlich machen.
+            // Der Text nennt 50 %, daher nur bei genau dieser Aufteilung.
+            $ticketSubject = ($match->type == 'Freundschaft' && $guestSharePercent == 50)
+                ? 'match_ticketrevenue_friendly_subject' : 'match_ticketrevenue_subject';
+
             BankAccountDataService::creditAmount(
                 $websoccer,
                 $db,
                 $match->homeTeam->id,
                 $homeRevenue,
-                'match_ticketrevenue_subject',
+                $ticketSubject,
                 'match_ticketrevenue_sender'
             );
             BankAccountDataService::creditAmount(
@@ -184,7 +189,7 @@ class SimulationAudienceCalculator {
                 $db,
                 $match->guestTeam->id,
                 $guestRevenue,
-                'match_ticketrevenue_subject',
+                $ticketSubject,
                 'match_ticketrevenue_sender'
             );
         } else {

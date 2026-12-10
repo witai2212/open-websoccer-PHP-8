@@ -12,4 +12,5 @@
 	
 	<message id="transferoffer_approval_success">The transfer has been completed successfully.</message> 
     <message id="transferoffers_offer_cancellation_notfound">The offer has either been deleted or already completed.</message>
+    <message id="transferoffer_approval_not_allowed">The transfer is currently not allowed (loan, transfer block, pre-contract or insufficient budget of the buyer).</message>
 </messages>

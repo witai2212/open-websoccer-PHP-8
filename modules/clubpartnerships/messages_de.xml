@@ -7,7 +7,7 @@
   <message id="clubpartnerships_no_team">Du benötigst einen Verein, um Partnerschaften zu nutzen.</message>
   <message id="clubpartnerships_current_title">Aktuelle Partnerschaft</message>
   <message id="clubpartnerships_no_current">Für deinen Verein gibt es derzeit keine aktive oder offene Partnerschaft.</message>
-  <message id="clubpartnerships_parent">Mutterverein</message>
+  <message id="clubpartnerships_parent">Mutter-/Partnerverein</message>
   <message id="clubpartnerships_partner">Partnerverein</message>
   <message id="clubpartnerships_manager">Manager</message>
   <message id="clubpartnerships_cpu">Computer</message>
@@ -25,7 +25,7 @@
   <message id="clubpartnerships_outgoing_title">Ausgehende Anfragen</message>
   <message id="clubpartnerships_no_incoming">Keine offenen Anfragen.</message>
   <message id="clubpartnerships_no_outgoing">Keine ausgehenden Anfragen.</message>
-  <message id="clubpartnerships_candidates_parent_title">Größeren Mutterverein anfragen</message>
+  <message id="clubpartnerships_candidates_parent_title">Größeren Mutter-/Partnerverein anfragen</message>
   <message id="clubpartnerships_candidates_partner_title">Kleineren Partnerverein anfragen</message>
   <message id="clubpartnerships_no_candidates">Keine passenden Vereine gefunden. Mögliche Gründe: bereits gebundene Vereine, gleicher Ligabereich oder zu geringe Größen-Differenz.</message>
   <message id="clubpartnerships_create_as_parent">Partnerschaft anbieten</message>
@@ -55,8 +55,8 @@
   <message id="clubpartnership_error_missing">Die Partnerschaft konnte nicht gefunden werden.</message>
   <message id="clubpartnership_error_nationalteam">Nationalteams können keine Vereinspartnerschaften eingehen.</message>
   <message id="clubpartnership_error_same_division">Diese Partnerschaft ist nicht erlaubt, weil beide Vereine in derselben Liga oder Division spielen.</message>
-  <message id="clubpartnership_error_parent_not_bigger">Der Mutterverein muss deutlich größer sein als der Partnerverein.</message>
-  <message id="clubpartnership_error_parent_busy">Der Mutterverein hat bereits eine aktive oder offene Partnerschaft.</message>
+  <message id="clubpartnership_error_parent_not_bigger">Der Mutter-/Partnerverein muss deutlich größer sein als der Partnerverein.</message>
+  <message id="clubpartnership_error_parent_busy">Der Mutter-/Partnerverein hat bereits eine aktive oder offene Partnerschaft.</message>
   <message id="clubpartnership_error_partner_busy">Der Partnerverein hat bereits eine aktive oder offene Partnerschaft.</message>
   <message id="clubpartnership_notification_request">{parent} möchte eine Partnerschaft mit {partner} eingehen.</message>
   <message id="clubpartnership_notification_created">Die Partnerschaft zwischen {parent} und {partner} ist jetzt aktiv.</message>
@@ -80,7 +80,7 @@
   <message id="clubpartnerships_date">Datum</message>
 
   <message id="clubpartnerships_first_option_title">Erstzugriffe</message>
-  <message id="clubpartnerships_first_option_intro">Während ein Erstzugriff offen ist, können andere Vereine den Spieler nicht verpflichten. Der Mutterverein kann reagieren oder verzichten. Nach Ablauf wird der Spieler wieder frei verfügbar.</message>
+  <message id="clubpartnerships_first_option_intro">Während ein Erstzugriff offen ist, können andere Vereine den Spieler nicht verpflichten. Der Mutter-/Partnerverein kann reagieren oder verzichten. Nach Ablauf wird der Spieler wieder frei verfügbar.</message>
   <message id="clubpartnerships_first_option_player">Spieler</message>
   <message id="clubpartnerships_first_option_source">Anlass</message>
   <message id="clubpartnerships_first_option_expires">Reserviert bis</message>
@@ -98,10 +98,10 @@
   <message id="clubpartnerships_first_option_decline">Verzichten</message>
   <message id="clubpartnerships_first_option_decline_confirm">Auf diesen Erstzugriff verzichten und die Reservierung freigeben?</message>
   <message id="clubpartnerships_first_option_none">Keine aktuellen Erstzugriffe.</message>
-  <message id="clubpartnerships_first_option_reserved_for_parent">Reserviert für den Mutterverein.</message>
+  <message id="clubpartnerships_first_option_reserved_for_parent">Reserviert für den Mutter-/Partnerverein.</message>
   <message id="clubpartnership_first_option_declined">Der Erstzugriff wurde freigegeben.</message>
   <message id="clubpartnership_first_option_error_not_allowed">Dieser Erstzugriff kann von dir nicht bearbeitet werden.</message>
-  <message id="clubpartnership_first_option_blocked">{0} ist bis {2} für {1} reserviert. Andere Vereine können erst danach handeln oder wenn der Mutterverein verzichtet.</message>
-  <message id="clubpartnership_first_option_transfer_bid_hint">Dieser Spieler ist aktuell für den Mutterverein reserviert.</message>
+  <message id="clubpartnership_first_option_blocked">{0} ist bis {2} für {1} reserviert. Andere Vereine können erst danach handeln oder wenn der Mutter-/Partnerverein verzichtet.</message>
+  <message id="clubpartnership_first_option_transfer_bid_hint">Dieser Spieler ist aktuell für den Mutter-/Partnerverein reserviert.</message>
   <message id="clubpartnership_cpu_offer_comment">Kaufangebot des Computer-Partnervereins. Der Nutzerverein kann frei annehmen oder ablehnen.</message>
 </messages>

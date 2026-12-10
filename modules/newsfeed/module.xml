@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE module SYSTEM "../module.dtd">
+<module version="1.0.0">
+
+    <dependencies>
+        <dependency module="news" version="1.0.0"/>
+    </dependencies>
+
+    <settings>
+        <setting id="newsfeed_enabled" category="website" type="boolean" default="1" />
+        <setting id="newsfeed_cpu_max_per_run" category="website" type="number" default="3" />
+        <setting id="newsfeed_world_max_per_run" category="website" type="number" default="1" />
+        <setting id="newsfeed_league_retention_days" category="website" type="number" default="30" />
+        <setting id="newsfeed_world_retention_days" category="website" type="number" default="7" />
+        <setting id="newsfeed_debug" category="website" type="boolean" default="0" />
+    </settings>
+
+</module>

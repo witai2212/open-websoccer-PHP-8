@@ -83,6 +83,12 @@ class DirectTransferAcceptController implements IActionController {
 			throw new Exception($this->_i18n->getMessage("sell_player_teamsize_too_small", $teamSize));
 		}
 		
+		// transfer blockade, loan, pre-contract and buyer's budget might have changed since the offer was made
+		$obstacle = DirectTransfersDataService::getTransferObstacle($this->_websoccer, $this->_db, $offer);
+		if ($obstacle !== null) {
+			throw new Exception($this->_i18n->getMessage($obstacle["key"], $obstacle["param"]));
+		}
+		
 		// mark offer as pending
 		if ($this->_websoccer->getConfig("transferoffers_adminapproval_required")) {
 			$this->_db->queryUpdate(array("admin_approval_pending" => "1"), $this->_websoccer->getConfig("db_prefix") . "_transfer_offer", 

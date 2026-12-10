@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE messages SYSTEM "../messages.dtd">
+<messages>
+    <message id="settings_label_newsfeed_enabled">Activar redacción de noticias (selección, una noticia por partido, límite CPU)</message>
+    <message id="settings_label_newsfeed_cpu_max_per_run">Máx. noticias sobre clubes solo CPU por simulación</message>
+    <message id="settings_label_newsfeed_world_max_per_run">De ellas, máx. de ligas sin club de usuario</message>
+    <message id="settings_label_newsfeed_league_retention_days">Conservar noticias de club y liga (días)</message>
+    <message id="settings_label_newsfeed_world_retention_days">Conservar noticias del mundo (días)</message>
+    <message id="settings_label_newsfeed_debug">Redacción de noticias: escribir log de depuración</message>
+</messages>

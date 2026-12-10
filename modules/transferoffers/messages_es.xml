@@ -105,4 +105,8 @@
     <message id="transferoffer_partner_cpu_accepted">El club asociado CPU ha aceptado la oferta. El traspaso se ha completado de inmediato.</message>
     <message id="transferoffer_partner_cpu_rejected">El club asociado CPU ha rechazado la oferta. Se ha enviado un mensaje con la decisión.</message>
     <message id="transferoffer_partner_cpu_rejection_reason">La oferta no encaja con la planificación actual de plantilla y valor de mercado del club asociado.</message>
+    <message id="transferoffer_err_precontract">%s tiene un precontrato o una oferta de precontrato abierta. Por ello no es posible un traspaso directo.</message>
+    <message id="transferoffer_accept_err_buyer_budget">%s no puede pagar actualmente el traspaso ofrecido. Por ello no se puede aceptar la oferta.</message>
+    <message id="transferoffers_player_listed">En la lista de transferibles</message>
+    <message id="transferoffers_player_listed_hint">La oferta directa no se puede aceptar mientras el jugador esté en la lista de transferibles.</message>
 </messages>

@@ -299,7 +299,7 @@
                         <td>{{ mission.season_name }}</td>
                         <td>{{ i18n.getMessage("manager_mission_type_" ~ mission.mission_type) }}</td>
                         <td>{{ i18n.getMessage("manager_mission_status_" ~ mission.status) }}</td>
-                        <td>{{ mission.progress_value }} / {{ mission.target_value }}</td>
+                        <td>{{ mission.progress_value|number_format(0, ',', ' ') }} / {{ mission.target_value|number_format(0, ',', ' ') }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>

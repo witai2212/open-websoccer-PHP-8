@@ -1,19 +1,20 @@
+{% set active_offers_tab = active_offers_tab|default('received') %}
 <div class="row-fluid" style="margin-bottom:15px">
     <div class="span3"><div class="well well-small"><strong>{{ offers|length + directoffers_received|default([])|length }}</strong><br><span class="muted">{{ i18n.getMessage("transferoffers_tab_received") }}</span></div></div>
-    <div class="span3"><div class="well well-small"><strong>{{ bids|length + directoffers_sent|default([])|length }}</strong><br><span class="muted">{{ i18n.getMessage("transferoffers_tab_sent") }}</span></div></div>
+    <div class="span3"><div class="well well-small"><strong>{{ bids|length + directoffers_sent_open|default(0) }}</strong><br><span class="muted">{{ i18n.getMessage("transferoffers_tab_sent") }}</span></div></div>
     <div class="span3"><div class="well well-small"><strong>{{ precontractoffers|length }}</strong><br><span class="muted">Vorvertragsangebote</span></div></div>
     <div class="span3"><div class="well well-small"><strong>{{ myplayers|length }}</strong><br><span class="muted">{{ i18n.getMessage("myplayers_on_transferlist") }}</span></div></div>
 </div>
 
 <ul class="nav nav-pills" id="myOffersTabs">
-    <li class="active"><a href="#receivedOffers" data-toggle="tab"><i class="icon-inbox"></i> {{ i18n.getMessage("transferoffers_tab_received") }}</a></li>
-    <li><a href="#sentOffers" data-toggle="tab"><i class="icon-share"></i> {{ i18n.getMessage("transferoffers_tab_sent") }}</a></li>
-    <li><a href="#precontractOffers" data-toggle="tab"><i class="icon-file"></i> Vorvertragsangebote</a></li>
-    <li><a href="#listedPlayers" data-toggle="tab"><i class="icon-list"></i> {{ i18n.getMessage("myplayers_on_transferlist") }}</a></li>
+    <li{% if active_offers_tab == 'received' %} class="active"{% endif %}><a href="#receivedOffers" data-toggle="tab"><i class="icon-inbox"></i> {{ i18n.getMessage("transferoffers_tab_received") }}</a></li>
+    <li{% if active_offers_tab == 'sent' %} class="active"{% endif %}><a href="#sentOffers" data-toggle="tab"><i class="icon-share"></i> {{ i18n.getMessage("transferoffers_tab_sent") }}</a></li>
+    <li{% if active_offers_tab == 'precontract' %} class="active"{% endif %}><a href="#precontractOffers" data-toggle="tab"><i class="icon-file"></i> Vorvertragsangebote</a></li>
+    <li{% if active_offers_tab == 'listed' %} class="active"{% endif %}><a href="#listedPlayers" data-toggle="tab"><i class="icon-list"></i> {{ i18n.getMessage("myplayers_on_transferlist") }}</a></li>
 </ul>
 
 <div class="tab-content">
-    <div class="tab-pane active" id="receivedOffers">
+    <div class="tab-pane{% if active_offers_tab == 'received' %} active{% endif %}" id="receivedOffers">
         {% include "blocks/transfermarket_directoffers_received.twig" %}
         <h4>Gebote auf Spieler der Transferliste</h4>
         {% if offers|length == 0 %}
@@ -41,8 +42,8 @@
                     <td>{{ offer.marktwert|number_format(0, ',', ' ') }} {{ env.getConfig("game_currency") }}</td>
                     <td>{{ offer.bidder.team_name }}</td>
                     <td style="white-space:nowrap">
-                        <a class="btn btn-mini btn-success" href="?page=myoffers&id={{ offer.id }}&action=accept_offer"><i class="icon-thumbs-up"></i> {{ i18n.getMessage("offer_accept") }}</a>
-                        <a class="btn btn-mini" href="?page=myoffers&id={{ offer.id }}&action=reject_offer"><i class="icon-thumbs-down"></i> {{ i18n.getMessage("offer_reject") }}</a>
+                        <a class="btn btn-mini btn-success" href="{{ env.getInternalUrl("transfermarket", "tab=offers&id=" ~ offer.id ~ "&action=accept_offer") }}"><i class="icon-thumbs-up"></i> {{ i18n.getMessage("offer_accept") }}</a>
+                        <a class="btn btn-mini" href="{{ env.getInternalUrl("transfermarket", "tab=offers&id=" ~ offer.id ~ "&action=reject_offer") }}"><i class="icon-thumbs-down"></i> {{ i18n.getMessage("offer_reject") }}</a>
                     </td>
                 </tr>
             {% endfor %}
@@ -50,12 +51,12 @@
         </table>
         {% endif %}
     </div>
-    <div class="tab-pane" id="sentOffers">
+    <div class="tab-pane{% if active_offers_tab == 'sent' %} active{% endif %}" id="sentOffers">
         {% include "blocks/transfermarket_directoffers_sent.twig" %}
         <h4>Gebote auf Spieler der Transferliste</h4>
         {% if bids|length > 0 %}{% include "blocks/mybids.twig" %}{% else %}<div class="alert alert-info">{{ i18n.getMessage("transfermarket_no_sent_offers") }}</div>{% endif %}
     </div>
-    <div class="tab-pane" id="precontractOffers">
+    <div class="tab-pane{% if active_offers_tab == 'precontract' %} active{% endif %}" id="precontractOffers">
         {% if precontractoffers|length == 0 %}
             <div class="alert alert-info">Du hast derzeit keine Vorvertragsangebote abgegeben.</div>
         {% else %}
@@ -124,7 +125,7 @@
         </table>
         {% endif %}
     </div>
-    <div class="tab-pane" id="listedPlayers">
+    <div class="tab-pane{% if active_offers_tab == 'listed' %} active{% endif %}" id="listedPlayers">
         {% if myplayers|length > 0 %}{% include "blocks/myplayersontl.twig" %}{% else %}<div class="alert alert-info">{{ i18n.getMessage("transfermarket_no_own_listed_players") }}</div>{% endif %}
     </div>
 </div>

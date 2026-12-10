@@ -1,35 +1,146 @@
 {% import "macros/paginator.twig" as pagination %}
+{% import "macros/clublogo.twig" as clublogo %}
 {% extends "base.twig" %}
 
 {% block page_title %}{{ i18n.getMessage("news_title") }}{% endblock %}
 
 {% block page_content %}
 <style>
-.news-mosaic { margin-left: -2%; }
-.news-tile { display: inline-block; vertical-align: top; box-sizing: border-box; margin: 0 0 18px 2%; padding: 18px; width: 31.333%; min-height: 185px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; }
-.news-tile-large { width: 64.666%; min-height: 245px; }
-.news-tile-medium { width: 48%; min-height: 210px; }
-.news-tile h3, .news-tile h4 { margin-top: 0; line-height: 1.25; }
-.news-tile-date { color: #777; font-size: 12px; margin-bottom: 12px; }
-.news-tile-more { margin: 14px 0 0; }
-@media (max-width: 767px) { .news-tile, .news-tile-large, .news-tile-medium { width: 98%; min-height: 0; } }
+.news-board { --news-accent: #6c757d; }
+.news-filter { margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+.news-filter .btn { border-radius: 14px; }
+.news-filter .btn.active { background: #333; color: #fff; text-shadow: none; }
+.news-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 18px; }
+.news-card { --news-accent: #6c757d; grid-column: span 2; position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid #e3e3e3; border-top: 4px solid var(--news-accent); border-radius: 6px; padding: 16px 16px 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: transform .15s ease, box-shadow .15s ease; overflow: hidden; }
+.news-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.10); }
+.news-card-medium { grid-column: span 3; }
+.news-card-large { grid-column: span 6; flex-direction: row; align-items: center; gap: 24px; padding: 24px; border-top-width: 0; border-left: 6px solid var(--news-accent); background: linear-gradient(120deg, #fff 55%, #f4f6f8 100%); }
+.news-card-large .news-card-body { flex: 1; }
+.news-card-large h3 { font-size: 26px; line-height: 1.2; margin: 6px 0 10px; }
+.news-card h4 { margin: 6px 0 8px; line-height: 1.3; }
+.news-card h3 a, .news-card h4 a { color: #222; }
+.news-card h3 a:hover, .news-card h4 a:hover { color: var(--news-accent); text-decoration: none; }
+.news-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #888; }
+.news-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: .03em; color: #fff; background: var(--news-accent); }
+.news-card-teaser { color: #555; flex: 1; }
+.news-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.news-card-clubs { display: flex; gap: 6px; align-items: center; }
+.news-card-clubs a { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #f5f5f5; border: 1px solid #e5e5e5; }
+.news-card-hero-logos { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.news-card-hero-logos a { display: inline-flex; align-items: center; justify-content: center; width: 110px; height: 110px; border-radius: 50%; background: #fff; border: 1px solid #e5e5e5; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.news-card-hero-icon { display: inline-flex; align-items: center; justify-content: center; width: 110px; height: 110px; border-radius: 50%; background: var(--news-accent); color: #fff; font-size: 48px; flex-shrink: 0; opacity: .9; }
+.news-card-watermark { position: absolute; right: -6px; bottom: -14px; font-size: 76px; color: var(--news-accent); opacity: .07; pointer-events: none; }
+.news-card-large .news-card-watermark { display: none; }
+.news-card.is-hidden { display: none; }
+.news-cat-derby { --news-accent: #d9480f; }
+.news-cat-crisis { --news-accent: #c92a2a; }
+.news-cat-fans { --news-accent: #2b8a3e; }
+.news-cat-player { --news-accent: #1971c2; }
+.news-cat-transfer { --news-accent: #7048e8; }
+.news-cat-award { --news-accent: #e67700; }
+.news-cat-club { --news-accent: #0c8599; }
+.news-cat-victory { --news-accent: #c99a06; }
+.news-cat-general { --news-accent: #6c757d; }
+@media (max-width: 979px) { .news-card, .news-card-medium { grid-column: span 3; } }
+@media (max-width: 767px) {
+	.news-grid { grid-template-columns: 1fr; }
+	.news-card, .news-card-medium, .news-card-large { grid-column: span 1; }
+	.news-card-large { flex-direction: column; align-items: flex-start; }
+	.news-card-hero-logos a, .news-card-hero-icon { width: 72px; height: 72px; font-size: 32px; }
+}
 </style>
 
+{# CM23 NewsFeed: Bereichsfilter (Mein Verein / Meine Liga / Welt / Alle) #}
+{% if scope_filters is defined and scope_filters|length > 0 %}
+<div class="news-filter news-scope-filter" role="toolbar">
+	{% for scope in scope_filters %}
+	<a class="btn btn-small{% if scope == scope_filter %} active{% endif %}" href="{{ scope == "all" ? env.getInternalUrl("news") : env.getInternalUrl("news", "filter=" ~ scope) }}">{{ i18n.getMessage("newsfeed_filter_" ~ scope) }}</a>
+	{% endfor %}
+</div>
+{% endif %}
+
 {% if articles|length == 0 %}
-    <div class="alert alert-info">{{ i18n.getMessage("news_no_items") }}</div>
+	{% if scope_filter is defined and scope_filter != "all" %}
+	<div class="alert alert-info">{{ i18n.getMessage("newsfeed_filter_empty") }}</div>
+	{% else %}
+	<div class="alert alert-info">{{ i18n.getMessage("news_no_items") }}</div>
+	{% endif %}
 {% else %}
-    <div class="news-mosaic">
-    {% for article in articles %}
-        <article class="news-tile news-tile-{{ article.tile_size }}">
-            {% if article.tile_size == "large" %}<h3>{% else %}<h4>{% endif %}
-                <a href="{{ env.getInternalUrl("news-details", "id=" ~ article.id) }}">{{ article.title }}</a>
-            {% if article.tile_size == "large" %}</h3>{% else %}</h4>{% endif %}
-            <div class="news-tile-date"><i class="icon-calendar"></i> {{ article.date }}</div>
-            <div>{{ article.teaser|raw }}</div>
-            <p class="news-tile-more"><a class="btn btn-small" href="{{ env.getInternalUrl("news-details", "id=" ~ article.id) }}">{{ i18n.getMessage("news_read_more") }}</a></p>
-        </article>
-    {% endfor %}
-    </div>
+<div class="news-board">
+
+	{% if categories|length > 1 %}
+	<div class="news-filter" role="toolbar">
+		<button type="button" class="btn btn-small active" data-news-filter="all"><i class="icon-th"></i> {{ i18n.getMessage("news_filter_all") }} <span class="muted">({{ articles|length }})</span></button>
+		{% for cat in categories %}
+		<button type="button" class="btn btn-small news-cat-{{ cat.key }}" data-news-filter="{{ cat.key }}"><i class="{{ cat.icon }}" style="color: var(--news-accent)"></i> {{ i18n.getMessage("news_category_" ~ cat.key) }} <span class="muted">({{ cat.count }})</span></button>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	<div class="news-grid">
+	{% for article in articles %}
+		{% set detailsUrl = env.getInternalUrl("news-details", "id=" ~ article.id) %}
+		<article class="news-card news-card-{{ article.tile_size }} news-cat-{{ article.category }}" data-news-category="{{ article.category }}">
+
+			{% if article.tile_size == "large" %}
+				{% if article.clubs|length > 0 %}
+				<div class="news-card-hero-logos">
+					{% for club in article.clubs %}
+					<a href="{{ env.getInternalUrl("team", "id=" ~ club.id) }}">{{ clublogo.logo(club.picture, 84, club.name) }}</a>
+					{% endfor %}
+				</div>
+				{% else %}
+				<div class="news-card-hero-icon"><i class="{{ article.category_icon }}"></i></div>
+				{% endif %}
+			{% endif %}
+
+			<div class="news-card-body" style="display: flex; flex-direction: column; flex: 1;">
+				<div class="news-card-meta">
+					<span class="news-badge"><i class="{{ article.category_icon }} icon-white"></i> {{ i18n.getMessage("news_category_" ~ article.category) }}</span>
+					<span><i class="icon-time"></i> {{ article.date }}</span>
+				</div>
+
+				{% if article.tile_size == "large" %}<h3>{% else %}<h4>{% endif %}
+					<a href="{{ detailsUrl }}">{{ article.title }}</a>
+				{% if article.tile_size == "large" %}</h3>{% else %}</h4>{% endif %}
+
+				<div class="news-card-teaser">{{ article.teaser }}</div>
+
+				<div class="news-card-footer">
+					<div class="news-card-clubs">
+						{% if article.tile_size != "large" %}
+							{% for club in article.clubs %}
+							<a href="{{ env.getInternalUrl("team", "id=" ~ club.id) }}" title="{{ club.name }}">{{ clublogo.logo(club.picture, 22, club.name) }}</a>
+							{% endfor %}
+						{% endif %}
+					</div>
+					<a class="btn btn-small{% if article.tile_size == "large" %} btn-primary{% endif %}" href="{{ detailsUrl }}">{{ i18n.getMessage("news_read_more") }} <i class="icon-angle-right"></i></a>
+				</div>
+			</div>
+
+			<i class="{{ article.category_icon }} news-card-watermark"></i>
+		</article>
+	{% endfor %}
+	</div>
+</div>
+
+<script>
+(function() {
+	var buttons = document.querySelectorAll('[data-news-filter]');
+	var cards = document.querySelectorAll('[data-news-category]');
+	for (var i = 0; i < buttons.length; i++) {
+		buttons[i].addEventListener('click', function() {
+			var filter = this.getAttribute('data-news-filter');
+			for (var b = 0; b < buttons.length; b++) { buttons[b].className = buttons[b].className.replace(' active', ''); }
+			this.className += ' active';
+			for (var c = 0; c < cards.length; c++) {
+				var show = (filter === 'all' || cards[c].getAttribute('data-news-category') === filter);
+				cards[c].className = cards[c].className.replace(' is-hidden', '') + (show ? '' : ' is-hidden');
+			}
+		});
+	}
+})();
+</script>
 {% endif %}
 
 {{ pagination.paginator(paginator) }}

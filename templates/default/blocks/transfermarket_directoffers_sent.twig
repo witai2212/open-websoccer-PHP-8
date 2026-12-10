@@ -36,7 +36,7 @@
                 {% elseif offer.offer_rejected_date == 0 %}
                     <span class="label label-info">Offen</span>
                     {% if offer.sender_user_id == env.getUser().id %}
-                    <a class="btn btn-mini" href="{{ env.getInternalUrl("transferoffers", "action=directtransfer-cancel&id=" ~ offer.offer_id) }}">{{ i18n.getMessage("transferoffers_offer_cancellation_button") }}</a>
+                    <a class="btn btn-mini" href="{{ env.getInternalUrl("transfermarket", "tab=offers&action=directtransfer-cancel&id=" ~ offer.offer_id) }}">{{ i18n.getMessage("transferoffers_offer_cancellation_button") }}</a>
                     {% endif %}
                 {% else %}
                     <span class="label label-important">{{ i18n.getMessage("transferoffers_offer_status_rejected") }}</span>

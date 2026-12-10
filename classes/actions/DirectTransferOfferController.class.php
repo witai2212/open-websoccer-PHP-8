@@ -91,6 +91,9 @@ class DirectTransferOfferController implements IActionController {
 		// check player is allowed to transfer (Wechselsperre)
 		$this->checkPlayersTransferStop($player["player_id"]);
 		
+		// players with a pre-contract (open or accepted) cannot be sold
+		$this->checkPrecontract($player["player_id"]);
+		
 		// check exchange player
 		if ($parameters["exchangeplayer1"]) {
 			$this->checkExchangePlayer($parameters["exchangeplayer1"], $player["player_id"]);
@@ -205,6 +208,13 @@ class DirectTransferOfferController implements IActionController {
         );
 	}
 	
+	private function checkPrecontract($playerId) {
+		if (DirectTransfersDataService::hasPrecontract($this->_websoccer, $this->_db, $playerId)) {
+			$reference = TransferMessagesDataService::getPlayerReference($this->_websoccer, $this->_db, $playerId);
+			throw new Exception($this->_i18n->getMessage("transferoffer_err_precontract", $reference["name"]));
+		}
+	}
+	
 	private function checkExchangePlayer($playerId, $targetPlayerId) {
 		$player = PlayersDataService::getPlayerById($this->_websoccer, $this->_db, $playerId);
 		$playerName = (strlen($player["player_pseudonym"])) ? $player["player_pseudonym"] : $player["player_firstname"] . " " . $player["player_lastname"];
@@ -233,6 +243,8 @@ class DirectTransferOfferController implements IActionController {
 			// replace error message
 			throw new Exception($this->_i18n->getMessage("transferoffer_err_exchangeplayer_transferstop", $playerName));
 		}
+		
+		$this->checkPrecontract($playerId);
 	}
 	
 	private function getSumOfAllOpenOffers($playerId) {

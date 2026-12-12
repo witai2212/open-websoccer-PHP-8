@@ -3,17 +3,19 @@
 <div class="navbar navbar-fixed-top">
 	<div class="navbar-inner">
 		<div class="container">
-			<a class="btn btn-navbar" data-toggle="collapse" data-target=".nav-collapse"> 
-					<span class="icon-bar"></span> 
-					<span class="icon-bar"></span> 
+			<a class="btn btn-navbar" data-toggle="collapse" data-target=".nav-collapse">
 					<span class="icon-bar"></span>
-			</a> 
-			<a class="brand" href="{{ env.getConfig("context_root") }}" title="{{ i18n.getNavigationLabel("home") }}">{{ env.getConfig("projectname") }}</a>
-			
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+			</a>
+			<a class="brand" href="{{ env.getConfig("context_root") }}" title="{{ i18n.getNavigationLabel("home") }}" style="padding:2px 20px 2px 0;margin-left:0;">
+				<img src="{{ env.getConfig("context_root") }}/cm-logo.svg" alt="{{ env.getConfig("projectname") }}" style="height:36px;width:auto;display:block;" />
+			</a>
+
 			<div class="nav-collapse collapse">
 				<ul class="nav" role="menu">
 					{% for navItem in navItems %}
-					
+
 					{% if navItem.children|length > 0 %}
 					<li role="menuitem" class="dropdown{% if navItem.isActive %}  active{% endif %}">
 						<a class="dropdown-toggle" id="label{{ navItem.pageId }}" role="button"

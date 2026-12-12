@@ -10,6 +10,9 @@
 {% elseif accepted_precontract.id is defined %}
 <div class="alert alert-warning">{{ i18n.getMessage("precontract_locked") }}</div>
 <a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>
+{% elseif contract_extension_limit is defined and player.player_contract_matches > contract_extension_limit %}
+<div class="alert alert-info">{{ i18n.getMessage("extend-contract_too_early", contract_extension_limit) }}</div>
+<a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>
 {% elseif open_precontract_offers is defined and open_precontract_offers > 0 %}
 <div class="alert alert-error">{{ i18n.getMessage("precontract_extension_blocked_open_offers") }}</div>
 <a href="{{ env.getInternalUrl("myteam") }}" class="btn">{{ i18n.getMessage('myteam_navlabel') }}</a>

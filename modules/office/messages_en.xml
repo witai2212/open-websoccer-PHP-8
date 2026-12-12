@@ -179,4 +179,5 @@
     <message id="dailybriefing_tile_transfers_detail">%d open loan requests</message>
     <message id="dailybriefing_tile_finance">Finances</message>
     <message id="dailybriefing_tile_finance_detail">Current balance</message>
+    <message id="extend-contract_too_early">A contract extension is only possible with %d or fewer remaining contract matches.</message>
 </messages>

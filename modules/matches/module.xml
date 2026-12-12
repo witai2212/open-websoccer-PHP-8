@@ -220,6 +220,7 @@
         <page
             id="todaysmatches"
             template="todaysmatches"
+            model="TodaysMatchesModel"
             navitem="true"
             navweight="4"
             role="user,guest"
@@ -288,14 +289,6 @@
             model="CupResultsModel"
             includepages="none"
             area="custom"
-            role="user,guest" />
-        
-        <block
-            id="todays-matches"
-            template="results-list"
-            model="TodaysMatchesModel"
-            includepages="todaysmatches"
-            area="content_top"
             role="user,guest" />
         
         <block

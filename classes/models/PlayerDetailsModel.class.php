@@ -56,7 +56,8 @@ class PlayerDetailsModel implements IModel {
         $acceptedPrecontract = PlayerPrecontractDataService::getAcceptedByPlayer($this->_websoccer, $this->_db, $playerId);
         // Task 1117: offene Vorvertragsangebote (fuer Verlaengerungsformular).
         $openPrecontractOffers = PlayerPrecontractDataService::getOpenOfferCount($this->_websoccer, $this->_db, $playerId);
-        return array("player" => $player, "precontract_eligible" => $precontractEligible, "accepted_precontract" => $acceptedPrecontract, "open_precontract_offers" => $openPrecontractOffers);
+        return array("player" => $player, "precontract_eligible" => $precontractEligible, "accepted_precontract" => $acceptedPrecontract, "open_precontract_offers" => $openPrecontractOffers,
+            "contract_extension_limit" => PlayerPrecontractDataService::getContractExtensionLimit($this->_websoccer));
 	}
 	
 }

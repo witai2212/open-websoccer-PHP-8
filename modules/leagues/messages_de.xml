@@ -33,4 +33,21 @@
     <message id="leaguetable_timedelay_info">Die aktuellen Zwischenstände können zeitverzögert dargestellt werden.</message>
     
     
+    <!-- Task 1217: Liga-Auswahl -->
+    <message id="league_picker_all">Alle</message>
+    <message id="league_picker_all_countries">Alle Länder</message>
+    <message id="league_picker_all_leagues">Alle Ligen</message>
+    <message id="league_picker_cups">Pokale/International</message>
+    <message id="league_picker_my_league">Meine Liga</message>
+    <message id="league_picker_country">Land</message>
+    <message id="league_picker_continent_0">Sonstige</message>
+    <message id="league_picker_continent_1">Europa</message>
+    <message id="league_picker_continent_2">Afrika</message>
+    <message id="league_picker_continent_3">Asien</message>
+    <message id="league_picker_continent_4">Nordamerika</message>
+    <message id="league_picker_continent_5">Südamerika</message>
+    <message id="league_picker_continent_6">Ozeanien</message>
+    <message id="league_picker_continent_7">Südamerika</message>
+    <message id="league_picker_continent_8">Nord-/Mittelamerika</message>
+    <message id="league_picker_continent_other">Sonstige</message>
 </messages>

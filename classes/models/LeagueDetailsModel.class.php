@@ -65,7 +65,8 @@ class LeagueDetailsModel implements IModel {
 			}
 		}
 		
-		return array("league" => $league, "leagues" => LeagueDataService::getLeaguesSortedByCountry($this->_websoccer, $this->_db));
+		return array("league" => $league, "leagues" => LeagueDataService::getLeaguesSortedByCountry($this->_websoccer, $this->_db),
+				"my_league_id" => LeagueDataService::getLeagueIdOfCurrentUserClub($this->_websoccer, $this->_db));
 	}
 	
 	

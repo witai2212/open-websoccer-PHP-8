@@ -44,16 +44,36 @@ class TodaysMatchesModel implements IModel {
 		$matches = array();
 		$paginator = null;
 		
-		$count = MatchesDataService::countTodaysMatches($this->_websoccer, $this->_db);
+		// Task 1217: Filter (Liga / Kontinent / Pokale)
+		$leagueId = max(0, (int) $this->_websoccer->getRequestParameter("leagueid"));
+		$continentId = max(0, (int) $this->_websoccer->getRequestParameter("continent"));
+		$cups = ((int) $this->_websoccer->getRequestParameter("cups") === 1);
+		$filter = array("league_id" => $leagueId, "continent_id" => $continentId, "cups" => $cups);
+		
+		$count = MatchesDataService::countTodaysMatches($this->_websoccer, $this->_db, $filter);
 		
 		if ($count) {
 			$eps = $this->_websoccer->getConfig("entries_per_page");
 			$paginator = new Paginator($count, $eps, $this->_websoccer);
+			if ($leagueId > 0) {
+				$paginator->addParameter("leagueid", $leagueId);
+			}
+			if ($continentId > 0) {
+				$paginator->addParameter("continent", $continentId);
+			}
+			if ($cups) {
+				$paginator->addParameter("cups", 1);
+			}
 			
-			$matches = MatchesDataService::getTodaysMatches($this->_websoccer, $this->_db, $paginator->getFirstIndex(), $eps);
+			$matches = MatchesDataService::getTodaysMatches($this->_websoccer, $this->_db, $paginator->getFirstIndex(), $eps, $filter);
 		}
 		
-		return array("matches" => $matches, "paginator" => $paginator);
+		return array("matches" => $matches, "paginator" => $paginator,
+				"leagues" => LeagueDataService::getLeaguesSortedByCountry($this->_websoccer, $this->_db),
+				"my_league_id" => LeagueDataService::getLeagueIdOfCurrentUserClub($this->_websoccer, $this->_db),
+				"filter_league_id" => $leagueId,
+				"filter_continent_id" => $continentId,
+				"filter_cups" => $cups);
 	}
 	
 	

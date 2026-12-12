@@ -179,4 +179,5 @@
     <message id="dailybriefing_tile_transfers_detail">%d offene Leihanfragen</message>
     <message id="dailybriefing_tile_finance">Finanzen</message>
     <message id="dailybriefing_tile_finance_detail">Aktueller Kontostand</message>
+    <message id="extend-contract_too_early">Eine Vertragsverlängerung ist erst ab %d verbleibenden Vertragsspielen möglich.</message>
 </messages>

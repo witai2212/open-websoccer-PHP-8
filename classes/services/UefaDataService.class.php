@@ -291,7 +291,8 @@ class UefaDataService {
         $fromTable = $prefix . "_land AS L";
         
         $whereCondition = "
-            1 = 1
+            1 = 1 AND
+			continent = 'UEFA'
             ORDER BY
                 total DESC,
                 L.name ASC

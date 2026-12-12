@@ -63,7 +63,8 @@ class MyTeamModel implements IModel {
         }
         unset($player);
         $incomingPlayers = ($teamId > 0) ? PlayerPrecontractDataService::getIncoming($this->_websoccer, $this->_db, $teamId) : array();
-        return array("players" => $players, "incoming_players" => $incomingPlayers, "captain_id" => $captain_id, "show_traits" => TRUE);
+        return array("players" => $players, "incoming_players" => $incomingPlayers, "captain_id" => $captain_id, "show_traits" => TRUE,
+            "contract_extension_limit" => PlayerPrecontractDataService::getContractExtensionLimit($this->_websoccer));
 	}
 	
 }

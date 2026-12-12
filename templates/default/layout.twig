@@ -17,6 +17,7 @@
 		{% for cssSource in skin.getCssSources() %}
 		<link href="{{ cssSource }}" media="all" rel="stylesheet" type="text/css" />
 		{% endfor %}
+		<link href="{{ env.getConfig("context_root") }}/css/league-picker.css" media="all" rel="stylesheet" type="text/css" />
 		{% if cssReferences is defined %}
 			{% for cssSource in cssReferences %}
 			<link href="{{ env.getConfig("context_root") }}/css/{{ cssSource }}" media="all" rel="stylesheet" type="text/css" />
@@ -154,6 +155,7 @@
 		<script src="{{ jsSource }}" ></script>
 		{% endfor %}
 		<script src="{{ env.getConfig("context_root") }}/js/watchlist-dialogs.js"></script>
+		<script src="{{ env.getConfig("context_root") }}/js/league-picker.js"></script>
 		{% if scriptReferences is defined %}
 			{% for jsSource in scriptReferences %}
 			<script src="{{ env.getConfig("context_root") }}/js/{{ jsSource }}" ></script>

@@ -2,7 +2,8 @@
 <!DOCTYPE messages SYSTEM "../messages.dtd">
 <messages>
 	
-	<message id="settings_label_contract_max_number_of_remaining_matches">Jogos restantes a partir dos quais é possível renovar o contrato</message> 
+	<message id="settings_label_contract_max_number_of_remaining_matches">Jogos restantes a partir dos quais são possíveis pré-contratos (bloqueiam a renovação)</message> 
 	<message id="settings_label_max_number_of_contract_matches">Duração máxima do contrato de um jogador em jogos</message> 
 	
+	<message id="settings_label_contract_extension_max_remaining_matches">Renovação de contrato possível a partir de (jogos restantes, clubes de utilizadores)</message>
 </messages>

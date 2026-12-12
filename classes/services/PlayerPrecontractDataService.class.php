@@ -7,6 +7,25 @@ class PlayerPrecontractDataService {
     const STATUS_OPEN = 'open';
     const STATUS_ACCEPTED = 'accepted';
 
+    const DEFAULT_CONTRACT_EXTENSION_LIMIT = 15;
+
+    /**
+     * Task 1217: Ab wie vielen Restspielen ein User-Verein den Vertrag verlaengern darf.
+     * Eigene Grenze, unabhaengig von der Vorvertragsgrenze (contract_max_number_of_remaining_matches).
+     * Fehlt der Konfigurationseintrag, gilt 15. Nie kleiner als die Vorvertragsgrenze.
+     */
+    public static function getContractExtensionLimit(WebSoccer $websoccer) {
+        global $conf;
+        $limit = isset($conf['contract_extension_max_remaining_matches'])
+            ? (int) $conf['contract_extension_max_remaining_matches']
+            : self::DEFAULT_CONTRACT_EXTENSION_LIMIT;
+        if ($limit < 1) {
+            $limit = self::DEFAULT_CONTRACT_EXTENSION_LIMIT;
+        }
+        $precontractLimit = (int) $websoccer->getConfig('contract_max_number_of_remaining_matches');
+        return max($limit, $precontractLimit);
+    }
+
     public static function isEligible(WebSoccer $websoccer, DbConnection $db, $playerId) {
         $limit = (int) $websoccer->getConfig('contract_max_number_of_remaining_matches');
         if ($limit < 1) {

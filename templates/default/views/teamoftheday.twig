@@ -1,5 +1,6 @@
 {% extends "base.twig" %}
 {% import "macros/messagebox.twig" as messagebox %}
+{% import "macros/leaguepicker.twig" as leaguepicker %}
 
 {% block page_title %}
 {{ i18n.getMessage("teamoftheday_navlabel") }}
@@ -8,14 +9,9 @@
 {% block page_content %}
 
 <h4>{{ i18n.getMessage("entity_league") }}</h4>
-<form class="form-inline" method="post">
+<form class="form-inline league-picker-form" method="post">
 
-	<select id="leagueid" name="leagueid" class="span3">
-		<option></option>
-	{% for leagueItem in leagues %}
-		<option value="{{ leagueItem.league_id }}"{% if leagueId == leagueItem.league_id %} selected{% endif %}>{{ leagueItem.league_country }} - {{ leagueItem.league_name }}</option>
-	{% endfor %}
-	</select>
+	{{ leaguepicker.picker(leagues, "leagueid", leagueId, my_league_id|default(0)) }}
 
 	<button type="submit" class="btn btn-primary ajaxSubmit" 
 		data-ajaxtarget="pagecontent">{{ i18n.getMessage('button_display') }}</button>

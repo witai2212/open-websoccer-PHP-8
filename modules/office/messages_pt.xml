@@ -170,4 +170,5 @@
     <message id="manager_notes_saving">A guardar...</message>
     <message id="manager_notes_saved">Guardado.</message>
     <message id="manager_notes_save_error">Falha ao guardar.</message>
+    <message id="extend-contract_too_early">A renovação do contrato só é possível com %d ou menos jogos de contrato restantes.</message>
 </messages>

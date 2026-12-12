@@ -42,7 +42,8 @@ class TopStrikersModel implements IModel {
 	public function getTemplateParameters() {
 		return array("players" => PlayersDataService::getTopStrikers($this->_websoccer, $this->_db, NUMBER_OF_PLAYERS, 
 						$this->_websoccer->getRequestParameter("leagueid")),
-					"leagues" => LeagueDataService::getLeaguesSortedByCountry($this->_websoccer, $this->_db));
+					"leagues" => LeagueDataService::getLeaguesSortedByCountry($this->_websoccer, $this->_db),
+					"my_league_id" => LeagueDataService::getLeagueIdOfCurrentUserClub($this->_websoccer, $this->_db));
 	}
 	
 	

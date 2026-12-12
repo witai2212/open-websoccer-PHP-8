@@ -1,0 +1,14 @@
+/* CM23 Task 1217: Liga-Auswahl */
+.league-picker { margin-bottom: 12px; }
+.league-picker .lp-tabs { margin-bottom: 8px; }
+.league-picker .lp-tabs > li > a { padding: 6px 12px; }
+.league-picker .lp-tabs .lp-tab-mine { float: right; }
+.league-picker .lp-tabs .lp-tab-mine > a { color: #b58900; }
+.league-picker .lp-tabs .lp-tab-mine.active > a { background-color: #b58900; color: #fff; }
+.league-picker .lp-selects select { margin-right: 6px; margin-bottom: 6px; }
+.league-picker .lp-selects select.lp-country { font-weight: bold; }
+.league-picker-form .btn { vertical-align: top; }
+@media (max-width: 767px) {
+	.league-picker .lp-tabs .lp-tab-mine { float: none; }
+	.league-picker .lp-selects select { width: 100%; }
+}

@@ -33,4 +33,21 @@
     <message id="leaguetable_timedelay_info">Current live scores may be displayed with a delay.</message>
     
     
+    <!-- Task 1217: Liga-Auswahl -->
+    <message id="league_picker_all">All</message>
+    <message id="league_picker_all_countries">All countries</message>
+    <message id="league_picker_all_leagues">All leagues</message>
+    <message id="league_picker_cups">Cups/international</message>
+    <message id="league_picker_my_league">My league</message>
+    <message id="league_picker_country">Country</message>
+    <message id="league_picker_continent_0">Other</message>
+    <message id="league_picker_continent_1">Europe</message>
+    <message id="league_picker_continent_2">Africa</message>
+    <message id="league_picker_continent_3">Asia</message>
+    <message id="league_picker_continent_4">North America</message>
+    <message id="league_picker_continent_5">South America</message>
+    <message id="league_picker_continent_6">Oceania</message>
+    <message id="league_picker_continent_7">South America</message>
+    <message id="league_picker_continent_8">North/Central America</message>
+    <message id="league_picker_continent_other">Other</message>
 </messages>

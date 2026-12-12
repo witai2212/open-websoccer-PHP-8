@@ -378,20 +378,7 @@ class MatchesDataService {
 		return self::getMatchesByCondition($websoccer, $db, $whereCondition, $parameters, 20);
 	}
 
-	public static function getTodaysMatches(WebSoccer $websoccer, DbConnection $db, $startIndex, $entries_per_page) {
-
-		$startTs = mktime (0, 0, 1, date('n'), date('j'), date('Y'));
-		$endTs = $startTs + 3600 * 24;
-
-		// where
-		$whereCondition = 'M.datum >= %d AND M.datum < %d ORDER BY M.datum ASC';
-		$parameters = array($startTs, $endTs);
-
-		$limit = $startIndex .','. $entries_per_page;
-		return self::getMatchesByCondition($websoccer, $db, $whereCondition, $parameters, $limit);
-	}
-
-	public static function countTodaysMatches(WebSoccer $websoccer, DbConnection $db) {
+	public static function getTodaysMatches(WebSoccer $websoccer, DbConnection $db, $startIndex, $entries_per_page, $filter = null) {
 
 		$startTs = mktime (0, 0, 1, date('n'), date('j'), date('Y'));
 		$endTs = $startTs + 3600 * 24;
@@ -399,6 +386,47 @@ class MatchesDataService {
 		// where
 		$whereCondition = 'M.datum >= %d AND M.datum < %d';
 		$parameters = array($startTs, $endTs);
+		self::_appendTodaysMatchesFilter($websoccer, $filter, $whereCondition, $parameters);
+		$whereCondition .= ' ORDER BY M.datum ASC';
+
+		$limit = $startIndex .','. $entries_per_page;
+		return self::getMatchesByCondition($websoccer, $db, $whereCondition, $parameters, $limit);
+	}
+
+	/**
+	 * Task 1217: Filter fuer ?page=todaysmatches.
+	 * $filter = array('league_id' => int, 'continent_id' => int, 'cups' => bool); nur ein Filter greift (Liga > Pokal > Kontinent).
+	 */
+	private static function _appendTodaysMatchesFilter(WebSoccer $websoccer, $filter, &$whereCondition, &$parameters) {
+		if (!is_array($filter)) {
+			return;
+		}
+		$prefix = $websoccer->getConfig('db_prefix');
+		$leagueId = isset($filter['league_id']) ? (int) $filter['league_id'] : 0;
+		$continentId = isset($filter['continent_id']) ? (int) $filter['continent_id'] : 0;
+		$cups = !empty($filter['cups']);
+
+		if ($leagueId > 0) {
+			$whereCondition .= " AND M.spieltyp = 'Ligaspiel' AND M.liga_id = %d";
+			$parameters[] = $leagueId;
+		} else if ($cups) {
+			$whereCondition .= " AND M.spieltyp = 'Pokalspiel'";
+		} else if ($continentId > 0) {
+			$whereCondition .= ' AND M.home_verein IN (SELECT FV.id FROM ' . $prefix . '_verein AS FV'
+				. ' INNER JOIN ' . $prefix . '_liga AS FL ON FL.id = FV.liga_id WHERE FL.kontinent_id = %d)';
+			$parameters[] = $continentId;
+		}
+	}
+
+	public static function countTodaysMatches(WebSoccer $websoccer, DbConnection $db, $filter = null) {
+
+		$startTs = mktime (0, 0, 1, date('n'), date('j'), date('Y'));
+		$endTs = $startTs + 3600 * 24;
+
+		// where
+		$whereCondition = 'M.datum >= %d AND M.datum < %d';
+		$parameters = array($startTs, $endTs);
+		self::_appendTodaysMatchesFilter($websoccer, $filter, $whereCondition, $parameters);
 
 		$result = $db->querySelect('COUNT(*) AS hits', $websoccer->getConfig('db_prefix') . '_spiel AS M', $whereCondition, $parameters);
 		$matches = $result->fetch_array();

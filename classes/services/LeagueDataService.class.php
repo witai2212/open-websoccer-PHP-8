@@ -65,16 +65,36 @@ class LeagueDataService {
 		$fromTable = $websoccer->getConfig("db_prefix") . "_liga AS L";
 	
 		// where
-		$whereCondition = "1 ORDER BY league_country ASC, league_division ASC, league_name ASC";
+		// Task 1217: Kontinent fuer die Liga-Auswahl (Reiter) mitliefern und danach gruppieren.
+		$whereCondition = "1 ORDER BY league_continent_id ASC, league_country ASC, league_division ASC, league_name ASC";
 	
 		// select
 		$columns["L.id"] = "league_id";
-		$columns["L.name"] = "league_name";
+		$columns["TRIM(L.name)"] = "league_name";
 		$columns["L.kurz"] = "league_short";
-		$columns["L.land"] = "league_country";
+		$columns["TRIM(L.land)"] = "league_country";
 		$columns["L.division"] = "league_division";
+		$columns["COALESCE(L.kontinent_id, 0)"] = "league_continent_id";
 	
 		return $db->queryCachedSelect($columns, $fromTable, $whereCondition);
+	}
+	
+	/**
+	 * Task 1217: Liga des aktuell gefuehrten Vereins (0 fuer Gaeste / ohne Verein).
+	 */
+	public static function getLeagueIdOfCurrentUserClub(WebSoccer $websoccer, DbConnection $db) {
+		$user = $websoccer->getUser();
+		if (!$user || !$user->id) {
+			return 0;
+		}
+		$clubId = (int) $user->getClubId($websoccer, $db);
+		if ($clubId < 1) {
+			return 0;
+		}
+		$result = $db->querySelect("liga_id", $websoccer->getConfig("db_prefix") . "_verein", "id = %d", $clubId, 1);
+		$club = $result->fetch_array();
+		$result->free();
+		return ($club && $club["liga_id"]) ? (int) $club["liga_id"] : 0;
 	}
 	
 	/**

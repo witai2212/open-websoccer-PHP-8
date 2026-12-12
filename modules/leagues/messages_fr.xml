@@ -33,4 +33,21 @@
     <message id="leaguetable_timedelay_info">Les scores en direct peuvent être affichés avec un léger décalage.</message>
     
     
+    <!-- Task 1217: Liga-Auswahl -->
+    <message id="league_picker_all">Toutes</message>
+    <message id="league_picker_all_countries">Tous les pays</message>
+    <message id="league_picker_all_leagues">Toutes les ligues</message>
+    <message id="league_picker_cups">Coupes/international</message>
+    <message id="league_picker_my_league">Ma ligue</message>
+    <message id="league_picker_country">Pays</message>
+    <message id="league_picker_continent_0">Autres</message>
+    <message id="league_picker_continent_1">Europe</message>
+    <message id="league_picker_continent_2">Afrique</message>
+    <message id="league_picker_continent_3">Asie</message>
+    <message id="league_picker_continent_4">Amérique du Nord</message>
+    <message id="league_picker_continent_5">Amérique du Sud</message>
+    <message id="league_picker_continent_6">Océanie</message>
+    <message id="league_picker_continent_7">Amérique du Sud</message>
+    <message id="league_picker_continent_8">Amérique du Nord/centrale</message>
+    <message id="league_picker_continent_other">Autres</message>
 </messages>

@@ -2,7 +2,8 @@
 <!DOCTYPE messages SYSTEM "../messages.dtd">
 <messages>
 	
-	<message id="settings_label_contract_max_number_of_remaining_matches">Remaining matches from which a contract extension is possible</message> 
+	<message id="settings_label_contract_max_number_of_remaining_matches">Remaining matches from which pre-contracts are possible (they block extensions)</message> 
 	<message id="settings_label_max_number_of_contract_matches">Maximum player contract length in matches</message> 
 	
+	<message id="settings_label_contract_extension_max_remaining_matches">Contract extension possible from (remaining matches, user clubs)</message>
 </messages>

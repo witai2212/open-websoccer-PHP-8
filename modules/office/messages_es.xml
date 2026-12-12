@@ -170,4 +170,5 @@
     <message id="manager_notes_saving">Guardando...</message>
     <message id="manager_notes_saved">Guardado.</message>
     <message id="manager_notes_save_error">Error al guardar.</message>
+    <message id="extend-contract_too_early">La renovación del contrato solo es posible con %d o menos partidos de contrato restantes.</message>
 </messages>

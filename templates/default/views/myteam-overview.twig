@@ -74,7 +74,7 @@
 				{% if player.lending_owner_id == 0 and
 					(player.transfermarket == 0 
 					or env.getConfig("enable_player_resignation") 
-					or player.contract_matches <= env.getConfig("contract_max_number_of_remaining_matches")) 
+					or player.contract_matches <= contract_extension_limit) 
 					or env.getConfig("lending_enabled") == 0
 					or player.id != captain_id %}
 					<div class="btn-group">
@@ -94,7 +94,7 @@
 							
 							{% endif %}
 							
-							{% if player.contract_matches <= env.getConfig("contract_max_number_of_remaining_matches") and player.open_precontract_offers == 0 %}
+							{% if player.contract_matches <= contract_extension_limit and player.open_precontract_offers == 0 %}
 								<li><a href="{{ env.getInternalUrl("extend-contract", "id=" ~ player.id) }}"><i class="icon-briefcase"></i> {{ i18n.getMessage("myteam_player_extend_contract") }}</a></li>
 							{% endif %}
 							

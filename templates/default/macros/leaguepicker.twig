@@ -1,0 +1,68 @@
+{#
+  Task 1217: Gemeinsame Liga-Auswahl (Kontinent-Reiter -> Land -> Liga).
+  Das eigentliche Formularfeld bleibt ein normales <select name="fieldName">, die Seiten-Logik ist unverändert.
+  Ohne JavaScript bleibt eine nach Kontinent und Land gruppierte Liste sichtbar.
+
+  options:
+    allowAll        – Reiter "Alle Ligen" (leerer Wert)
+    continentField  – Name eines Formularfelds für "ganzer Kontinent" (z. B. heutige Spiele)
+    continentValue  – vorausgewählter Kontinent
+    cupField        – Name eines Formularfelds für "Pokale & International"
+    cupSelected     – Pokal-Reiter vorausgewählt
+    autoSubmit      – Formular nach Auswahl einer Liga / "Meine Liga" sofort absenden (Standard: ja)
+#}
+{% macro picker(leagues, fieldName, selectedId, myLeagueId, options) %}
+{% set opts = options|default({}) %}
+{% set continents = [] %}
+{% for l in leagues %}
+	{% if l.league_continent_id ~ '' not in continents %}
+		{% set continents = continents|merge([l.league_continent_id ~ '']) %}
+	{% endif %}
+{% endfor %}
+<div class="league-picker"
+	data-autosubmit="{{ opts.autoSubmit is defined and not opts.autoSubmit ? '0' : '1' }}"
+	data-label-allcountries="{{ i18n.getMessage('league_picker_all_countries') }}"
+	data-label-allleagues="{{ i18n.getMessage('league_picker_all_leagues') }}">
+
+	<ul class="nav nav-pills lp-tabs">
+		{% if opts.allowAll is defined and opts.allowAll %}
+		<li class="lp-tab-all"><a href="#" data-lp-continent="all"><i class="icon-globe"></i> {{ i18n.getMessage('league_picker_all') }}</a></li>
+		{% endif %}
+		{% for continentId in continents %}
+		{% set msgKey = 'league_picker_continent_' ~ continentId %}
+		<li><a href="#" data-lp-continent="{{ continentId }}">{{ i18n.hasMessage(msgKey) ? i18n.getMessage(msgKey) : i18n.getMessage('league_picker_continent_other') }}</a></li>
+		{% endfor %}
+		{% if opts.cupField is defined and opts.cupField %}
+		<li class="lp-tab-cup"><a href="#" data-lp-continent="cup"><i class="icon-trophy"></i> {{ i18n.getMessage('league_picker_cups') }}</a></li>
+		{% endif %}
+		{% if myLeagueId %}
+		<li class="lp-tab-mine"><a href="#" data-lp-mine="{{ myLeagueId }}"><i class="icon-star"></i> {{ i18n.getMessage('league_picker_my_league') }}</a></li>
+		{% endif %}
+	</ul>
+
+	<div class="lp-selects">
+		<select class="lp-country span3" aria-label="{{ i18n.getMessage('league_picker_country') }}" style="display: none"></select>
+		<select id="{{ fieldName }}" name="{{ fieldName }}" class="lp-league span3" aria-label="{{ i18n.getMessage('entity_league') }}">
+			<option value="">{{ i18n.getMessage('league_picker_all_leagues') }}</option>
+			{% set currentGroup = '' %}
+			{% for l in leagues %}
+				{% set msgKey = 'league_picker_continent_' ~ l.league_continent_id %}
+				{% set group = (i18n.hasMessage(msgKey) ? i18n.getMessage(msgKey) : i18n.getMessage('league_picker_continent_other')) ~ ' · ' ~ l.league_country %}
+				{% if group != currentGroup %}
+					{% if currentGroup != '' %}</optgroup>{% endif %}
+					<optgroup label="{{ group }}">
+					{% set currentGroup = group %}
+				{% endif %}
+				<option value="{{ l.league_id }}" data-continent="{{ l.league_continent_id }}" data-country="{{ l.league_country }}"{% if selectedId ~ '' == l.league_id ~ '' %} selected{% endif %}>{{ l.league_name }}</option>
+			{% endfor %}
+			{% if currentGroup != '' %}</optgroup>{% endif %}
+		</select>
+		{% if opts.continentField is defined and opts.continentField %}
+		<input type="hidden" class="lp-continent-field" name="{{ opts.continentField }}" value="{{ opts.continentValue|default('') }}" />
+		{% endif %}
+		{% if opts.cupField is defined and opts.cupField %}
+		<input type="hidden" class="lp-cup-field" name="{{ opts.cupField }}" value="{{ opts.cupSelected is defined and opts.cupSelected ? '1' : '' }}" />
+		{% endif %}
+	</div>
+</div>
+{% endmacro %}

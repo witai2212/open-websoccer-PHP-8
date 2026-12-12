@@ -52,6 +52,12 @@ class ExtendContractController implements IActionController {
 			throw new Exception($this->_i18n->getMessage("extend-contract_player_is_unhappy"));
 		}
 		
+		// Task 1217: Verlaengerung erst ab <= Verlaengerungsgrenze (Standard 15) Restspielen.
+		$extensionLimit = PlayerPrecontractDataService::getContractExtensionLimit($this->_websoccer);
+		if ((int) $player["player_contract_matches"] > $extensionLimit) {
+			throw new Exception($this->_i18n->getMessage("extend-contract_too_early", $extensionLimit));
+		}
+		
 		// Task 1117: Zugesagter Vorvertrag oder offenes Angebot -> keine Verlaengerung.
 		$hasAcceptedPrecontract = PlayerPrecontractDataService::hasAcceptedAgreement(
 			$this->_websoccer,

@@ -117,6 +117,7 @@ class TeamOfTheDayModel implements IModel {
 		}
 		
 		return array("leagues" => $leagues, 
+				"my_league_id" => LeagueDataService::getLeagueIdOfCurrentUserClub($this->_websoccer, $this->_db),
 				"leagueId" => $leagueId, 
 				"seasons" => $seasons, 
 				"seasonId" => $seasonId,

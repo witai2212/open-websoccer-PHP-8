@@ -33,4 +33,21 @@
     <message id="leaguetable_timedelay_info">Os resultados em direto podem ser apresentados com algum atraso.</message>
     
     
+    <!-- Task 1217: Liga-Auswahl -->
+    <message id="league_picker_all">Todas</message>
+    <message id="league_picker_all_countries">Todos os países</message>
+    <message id="league_picker_all_leagues">Todas as ligas</message>
+    <message id="league_picker_cups">Taças/internacional</message>
+    <message id="league_picker_my_league">Minha liga</message>
+    <message id="league_picker_country">País</message>
+    <message id="league_picker_continent_0">Outros</message>
+    <message id="league_picker_continent_1">Europa</message>
+    <message id="league_picker_continent_2">África</message>
+    <message id="league_picker_continent_3">Ásia</message>
+    <message id="league_picker_continent_4">América do Norte</message>
+    <message id="league_picker_continent_5">América do Sul</message>
+    <message id="league_picker_continent_6">Oceânia</message>
+    <message id="league_picker_continent_7">América do Sul</message>
+    <message id="league_picker_continent_8">América do Norte/Central</message>
+    <message id="league_picker_continent_other">Outros</message>
 </messages>

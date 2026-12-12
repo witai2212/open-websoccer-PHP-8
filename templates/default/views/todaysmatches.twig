@@ -1,4 +1,5 @@
 {% extends "base.twig" %}
+{% import "macros/leaguepicker.twig" as leaguepicker %}
 
 {% block page_title %}
 {{ i18n.getMessage("todaysmatches_navlabel") }}
@@ -6,5 +7,23 @@
 
 {% block page_content %}
 
+{# Task 1217: Filter nach Kontinent / Liga / Pokalen #}
+<form class="form-inline league-picker-form" method="post">
+
+	{{ leaguepicker.picker(leagues, "leagueid", filter_league_id > 0 ? filter_league_id : "", my_league_id|default(0), {
+		"allowAll": true,
+		"continentField": "continent",
+		"continentValue": filter_continent_id > 0 ? filter_continent_id : "",
+		"cupField": "cups",
+		"cupSelected": filter_cups
+	}) }}
+
+	<button type="submit" class="btn btn-primary ajaxSubmit"
+		data-ajaxtarget="pagecontent">{{ i18n.getMessage('button_display') }}</button>
+
+	<input type="hidden" name="page" value="todaysmatches" />
+</form>
+
+{% include "blocks/results-list.twig" %}
 
 {% endblock %}

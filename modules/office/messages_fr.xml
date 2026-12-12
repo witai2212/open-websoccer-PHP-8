@@ -170,4 +170,5 @@
     <message id="manager_notes_saving">Enregistrement...</message>
     <message id="manager_notes_saved">Enregistré.</message>
     <message id="manager_notes_save_error">Échec de l’enregistrement.</message>
+    <message id="extend-contract_too_early">Une prolongation de contrat n'est possible qu'à partir de %d matchs de contrat restants.</message>
 </messages>

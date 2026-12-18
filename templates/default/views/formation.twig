@@ -27,8 +27,8 @@
 			<table class="table">
 			{% for previousMatch in previous_matches %}
 				<tr>
-					<td>{{ previousMatch.home_team }} - {{ previousMatch.guest_team }}</td>
-					<td><a href="{{ env.getInternalUrl("match", "id=" ~ previousMatch.id) }}">{{ previousMatch.home_goals }} - {{ previousMatch.guest_goals }}</a></td>
+					<td>{{ previousMatch.home_team }} <br> {{ previousMatch.guest_team }}</td>
+					<td><a href="{{ env.getInternalUrl("match", "id=" ~ previousMatch.id) }}">{{ previousMatch.home_goals }} <br> {{ previousMatch.guest_goals }}</a></td>
 				</tr>
 			{% endfor %}
 			</table>

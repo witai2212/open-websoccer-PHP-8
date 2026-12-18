@@ -33,8 +33,8 @@
 		<table class="table">
 		{% for previousMatch in previous_matches %}
 			<tr>
-				<td>{{ clublogo.logo(previousMatch.home_team_picture|default(''), 16, previousMatch.home_team) }} {{ previousMatch.home_team }} - {{ clublogo.logo(previousMatch.guest_team_picture|default(''), 16, previousMatch.guest_team) }} {{ previousMatch.guest_team }}</td>
-				<td><a href="{{ env.getInternalUrl("match", "id=" ~ previousMatch.id) }}">{{ previousMatch.home_goals }} - {{ previousMatch.guest_goals }}</a></td>
+				<td>{{ clublogo.logo(previousMatch.home_team_picture|default(''), 16, previousMatch.home_team) }} {{ previousMatch.home_team }} <br> {{ clublogo.logo(previousMatch.guest_team_picture|default(''), 16, previousMatch.guest_team) }} {{ previousMatch.guest_team }}</td>
+				<td><a href="{{ env.getInternalUrl("match", "id=" ~ previousMatch.id) }}">{{ previousMatch.home_goals }} <br> {{ previousMatch.guest_goals }}</a></td>
 			</tr>
 		{% endfor %}
 		</table>

@@ -211,7 +211,8 @@ class FanPressureDataService {
             PRIMARY KEY (`id`),
             UNIQUE KEY `uniq_fanpressure_story_reference` (`reference_key`),
             KEY `idx_fanpressure_story_team_date` (`team_id`,`event_date`),
-            KEY `idx_fanpressure_story_event` (`event_key`)
+            KEY `idx_fanpressure_story_event` (`event_key`),
+            KEY `idx_fanpressure_story_news` (`news_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
 
         $db->executeQuery("CREATE TABLE IF NOT EXISTS `" . $prefix . "_fanpressure_interview_question` (

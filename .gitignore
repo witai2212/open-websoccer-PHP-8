@@ -12,3 +12,4 @@ update/cm23_punkt11_age_from_birthday.sql
 update/cm23_punkt25a_ligen_arg_usa_vor_saisonende.sql
 update/cm23_punkt25b_ligen_arg_usa_nach_saisonende.sql
 update/cm23_punkt26_db_aufraeumen.sql
+update/cm23_punkt27_news_indizes.sql

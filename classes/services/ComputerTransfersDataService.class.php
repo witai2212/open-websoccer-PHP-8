@@ -9,6 +9,10 @@ class ComputerTransfersDataService {
     const MAX_BORROWED_PLAYERS_PER_TEAM = 2;
     const MIN_SQUAD_SIZE_AFTER_LENDING = 20;
     const MIN_SQUAD_SIZE_BEFORE_BORROWING = 20;
+    // Hard upper limit for borrowing: a loan must never grow the squad beyond this.
+    // Default squads have 23 players, so this must be clearly above MAX_SQUAD_SIZE,
+    // otherwise no computer team would ever borrow (and user clubs never get requests).
+    const MAX_SQUAD_SIZE_BEFORE_BORROWING = 28;
     const CPU_LOAN_OFFER_DURATION_DAYS = 7;
     const CPU_LOAN_OFFER_COOLDOWN_DAYS = 20;
     const CPU_LOAN_REQUEST_EXPIRY_DAYS = 10;
@@ -1174,13 +1178,24 @@ class ComputerTransfersDataService {
         }
 
         $squad = self::getLoanRelevantTeamSquad($websoccer, $db, $teamId);
-        if (count($squad) >= self::MAX_SQUAD_SIZE) {
-            return;
-        }
-
         $positionsCount = self::countPositions($squad);
         $needs = self::getPositionNeeds($positionsCount);
         $traitNeeds = self::getTraitNeedsForTeam($websoccer, $db, $teamId);
+
+        // Hard upper limit only: never grow the squad beyond this via loans.
+        // Needs are evaluated first, so a full but unbalanced squad (default squads have
+        // 23 players = MAX_SQUAD_SIZE) can still borrow. Previously the check
+        // count($squad) >= MAX_SQUAD_SIZE blocked every loan and user clubs never
+        // received any loan requests.
+        $maxSquadSizeBeforeBorrowing = max(
+            self::MIN_SQUAD_SIZE_BEFORE_BORROWING + 1,
+            self::getOptionalConfigInt($websoccer, 'lending_cpu_max_squad_size_before_borrowing', self::MAX_SQUAD_SIZE_BEFORE_BORROWING)
+        );
+        if (count($squad) >= $maxSquadSizeBeforeBorrowing) {
+            return;
+        }
+
+        // A reasonably full squad only borrows when a position or trait need exists.
         if (count($squad) >= self::MIN_SQUAD_SIZE_BEFORE_BORROWING && count($needs) == 0 && !count($traitNeeds)) {
             return;
         }

@@ -100,7 +100,8 @@ class TransfermarketOverviewModel implements IModel {
 		$offers = TransfermarketDataService::getTransferOffers($this->_websoccer, $this->_db, $teamId);
 		$bids = TransfermarketDataService::getCurrentBidsOfTeam($this->_websoccer, $this->_db, $teamId);
 		$myplayers = TransfermarketDataService::getPlayersOnTLByTeamId($this->_websoccer, $this->_db, $teamId);
-		$precontractOffers = $this->_getPrecontractOffers($teamId);
+		$precontractStatusFilter = $this->_getPrecontractStatusFilter();
+		$precontractOffers = $this->_getPrecontractOffers($teamId, $precontractStatusFilter);
 
 		// Direct offers (cm23_transfer_offer), incl. partner club offers. These are a separate
 		// system from transfer list bids (cm23_transfer_angebot) and were not shown here before.
@@ -144,6 +145,7 @@ class TransfermarketOverviewModel implements IModel {
 			"bids" => $bids,
 			"myplayers" => $myplayers,
 			"precontractoffers" => $precontractOffers,
+			"precontract_status_filter" => $precontractStatusFilter,
 			"directoffers_received" => $directOffersReceived,
 			"directoffers_sent" => $directOffersSent,
 			"directoffers_sent_open" => $directOffersSentOpen,
@@ -164,7 +166,8 @@ class TransfermarketOverviewModel implements IModel {
 			"directtransfer-cancel" => "sent",
 			"withdraw-bid" => "sent",
 			"withdraw-bid-id" => "sent",
-			"remove-player-from-transfermarket" => "listed"
+			"remove-player-from-transfermarket" => "listed",
+			"delete-precontract-offer" => "precontract"
 		);
 		$actionId = $this->_websoccer->getRequestParameter("action");
 		if ($actionId !== null && isset($tabsByAction[$actionId])) {
@@ -174,7 +177,19 @@ class TransfermarketOverviewModel implements IModel {
 		return PageIdRouter::getOffersTabOfLegacyPage($this->_websoccer->getRequestParameter("page"));
 	}
 
-	private function _getPrecontractOffers($teamId) {
+	/**
+	 * Returns the whitelisted status filter for the pre-contract offers list or null for "all".
+	 */
+	private function _getPrecontractStatusFilter() {
+		$statusFilter = $this->_websoccer->getRequestParameter("precontractstatus");
+		if ($statusFilter !== null && in_array($statusFilter, PlayerPrecontractDataService::getAllStatuses())) {
+			return $statusFilter;
+		}
+
+		return null;
+	}
+
+	private function _getPrecontractOffers($teamId, $statusFilter = null) {
 		$columns = array();
 		$columns['PC.id'] = 'id';
 		$columns['PC.player_id'] = 'player_id';
@@ -198,10 +213,16 @@ class TransfermarketOverviewModel implements IModel {
 		$fromTable = $this->_websoccer->getConfig('db_prefix') . '_player_precontract AS PC';
 		$fromTable .= ' INNER JOIN ' . $this->_websoccer->getConfig('db_prefix') . '_spieler AS P ON P.id = PC.player_id';
 		$fromTable .= ' LEFT JOIN ' . $this->_websoccer->getConfig('db_prefix') . '_verein AS C ON C.id = PC.current_team_id';
-		$whereCondition = 'PC.destination_team_id = %d ORDER BY PC.created_date DESC, PC.id DESC';
+		$whereCondition = 'PC.destination_team_id = %d';
+		$whereParams = array($teamId);
+		if ($statusFilter !== null) {
+			$whereCondition .= " AND PC.status = '%s'";
+			$whereParams[] = $statusFilter;
+		}
+		$whereCondition .= ' ORDER BY PC.created_date DESC, PC.id DESC';
 
 		$offers = array();
-		$result = $this->_db->querySelect($columns, $fromTable, $whereCondition, array($teamId));
+		$result = $this->_db->querySelect($columns, $fromTable, $whereCondition, $whereParams);
 		while ($offer = $result->fetch_array()) {
 			$offers[] = $offer;
 		}

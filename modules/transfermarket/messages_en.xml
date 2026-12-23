@@ -128,4 +128,7 @@
     <message id="transfermarket_open_myoffers">Open my offers</message>
     <message id="transfer_blockade_active">A transfer block of %d calendar day(s) still applies to this player. He may not be sold, transfer-listed or signed. A loan is still possible.</message>
     <message id="transfer_blocked_player_on_loan">This player is on loan. He may not be sold or transfer-listed, and no bids are possible.</message>
+    <message id="precontract_delete_success">The pre-contract offer entry has been deleted.</message>
+    <message id="precontract_delete_notfound">The pre-contract offer was not found.</message>
+    <message id="precontract_delete_not_allowed">Only finished pre-contract offers (rejected, cancelled, completed) can be deleted.</message>
 </messages>

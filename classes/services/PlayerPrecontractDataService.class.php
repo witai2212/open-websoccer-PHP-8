@@ -6,8 +6,26 @@
 class PlayerPrecontractDataService {
     const STATUS_OPEN = 'open';
     const STATUS_ACCEPTED = 'accepted';
+    const STATUS_REJECTED = 'rejected';
+    const STATUS_CANCELLED = 'cancelled';
+    const STATUS_COMPLETED = 'completed';
 
     const DEFAULT_CONTRACT_EXTENSION_LIMIT = 15;
+
+    /**
+     * All statuses a pre-contract offer can have (matches the DB enum of cm23_player_precontract.status).
+     */
+    public static function getAllStatuses() {
+        return array(self::STATUS_OPEN, self::STATUS_ACCEPTED, self::STATUS_REJECTED, self::STATUS_CANCELLED, self::STATUS_COMPLETED);
+    }
+
+    /**
+     * Statuses for which a pre-contract offer entry may be deleted from the history by the user.
+     * Open and accepted offers must stay in place (game logic depends on them).
+     */
+    public static function getDeletableStatuses() {
+        return array(self::STATUS_REJECTED, self::STATUS_CANCELLED, self::STATUS_COMPLETED);
+    }
 
     /**
      * Task 1217: Ab wie vielen Restspielen ein User-Verein den Vertrag verlaengern darf.

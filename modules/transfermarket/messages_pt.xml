@@ -128,4 +128,7 @@
     <message id="precontract_open_offers_hint">%d proposta(s) de pré-contrato – renovação bloqueada</message>
     <message id="transfer_blockade_active">Este jogador ainda tem um bloqueio de transferência de %d dia(s) de calendário. Não pode ser vendido, colocado na lista de transferências nem contratado. O empréstimo continua possível.</message>
     <message id="transfer_blocked_player_on_loan">Este jogador está emprestado. Não pode ser vendido nem colocado na lista de transferências, e não são possíveis propostas.</message>
+    <message id="precontract_delete_success">O registo da proposta de pré-contrato foi eliminado.</message>
+    <message id="precontract_delete_notfound">A proposta de pré-contrato não foi encontrada.</message>
+    <message id="precontract_delete_not_allowed">Apenas as propostas de pré-contrato concluídas (rejeitadas, canceladas, concluídas) podem ser eliminadas.</message>
 </messages>

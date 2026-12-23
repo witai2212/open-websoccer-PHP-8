@@ -128,4 +128,7 @@
     <message id="transfermarket_open_myoffers">Meine Angebote öffnen</message>
     <message id="transfer_blockade_active">Für diesen Spieler gilt noch eine Transferblockade von %d Kalendertag(en). Er darf nicht verkauft, auf die Transferliste gesetzt oder verpflichtet werden. Eine Leihe ist weiterhin möglich.</message>
     <message id="transfer_blocked_player_on_loan">Dieser Spieler ist verliehen. Er darf weder verkauft noch auf die Transferliste gesetzt werden, und es sind keine Gebote möglich.</message>
+    <message id="precontract_delete_success">Der Vorvertragsangebots-Eintrag wurde gelöscht.</message>
+    <message id="precontract_delete_notfound">Das Vorvertragsangebot wurde nicht gefunden.</message>
+    <message id="precontract_delete_not_allowed">Nur abgeschlossene Vorvertragsangebote (abgelehnt, storniert, abgeschlossen) können gelöscht werden.</message>
 </messages>

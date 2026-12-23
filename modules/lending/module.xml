@@ -13,6 +13,7 @@
 	    <setting id="lending_cpu_offer_duration_days" category="game" type="number" default="7" />
 	    <setting id="lending_cpu_offer_cooldown_days" category="game" type="number" default="20" />
 	    <setting id="lending_cpu_request_expiry_days" category="game" type="number" default="10" />
+	    <setting id="lending_cpu_max_squad_size_before_borrowing" category="game" type="number" default="28" />
 	    <setting id="max_number_of_players_on_loan_list" category="game" type="number" default="3" />
 	</settings>
 	

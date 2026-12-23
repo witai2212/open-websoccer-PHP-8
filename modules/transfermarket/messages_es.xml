@@ -128,4 +128,7 @@
     <message id="precontract_open_offers_hint">%d oferta(s) de precontrato – renovación bloqueada</message>
     <message id="transfer_blockade_active">Este jugador sigue teniendo un bloqueo de traspaso de %d día(s) natural(es). No puede venderse, ponerse en la lista de transferibles ni ficharse. La cesión sigue siendo posible.</message>
     <message id="transfer_blocked_player_on_loan">Este jugador está cedido. No puede venderse ni ponerse en la lista de transferibles, y no se admiten ofertas.</message>
+    <message id="precontract_delete_success">La entrada de la oferta de precontrato ha sido eliminada.</message>
+    <message id="precontract_delete_notfound">No se ha encontrado la oferta de precontrato.</message>
+    <message id="precontract_delete_not_allowed">Solo se pueden eliminar las ofertas de precontrato finalizadas (rechazadas, canceladas, completadas).</message>
 </messages>

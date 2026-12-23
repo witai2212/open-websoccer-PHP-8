@@ -156,7 +156,11 @@
 		<param id="id" type="number" required="true" />
 		<param id="allow_alternative" type="boolean" />
 		</action>
-	
+
+	<action id="delete-precontract-offer" controller="DeletePrecontractOfferController" role="user">
+		<param id="id" type="number" required="true" />
+		</action>
+
   </actions>
     
 </module>

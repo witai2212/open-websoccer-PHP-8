@@ -57,8 +57,17 @@
         {% if bids|length > 0 %}{% include "blocks/mybids.twig" %}{% else %}<div class="alert alert-info">{{ i18n.getMessage("transfermarket_no_sent_offers") }}</div>{% endif %}
     </div>
     <div class="tab-pane{% if active_offers_tab == 'precontract' %} active{% endif %}" id="precontractOffers">
+        {% set precontract_status_filter = precontract_status_filter|default('') %}
+        <ul class="nav nav-pills" style="margin-bottom:10px">
+            <li{% if precontract_status_filter == '' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract") }}">Alle</a></li>
+            <li{% if precontract_status_filter == 'open' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=open") }}">Offen</a></li>
+            <li{% if precontract_status_filter == 'accepted' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=accepted") }}">Angenommen</a></li>
+            <li{% if precontract_status_filter == 'rejected' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=rejected") }}">Abgelehnt</a></li>
+            <li{% if precontract_status_filter == 'cancelled' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=cancelled") }}">Storniert</a></li>
+            <li{% if precontract_status_filter == 'completed' %} class="active"{% endif %}><a href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=completed") }}">Abgeschlossen</a></li>
+        </ul>
         {% if precontractoffers|length == 0 %}
-            <div class="alert alert-info">Du hast derzeit keine Vorvertragsangebote abgegeben.</div>
+            <div class="alert alert-info">{% if precontract_status_filter != '' %}Keine Vorvertragsangebote mit diesem Status.{% else %}Du hast derzeit keine Vorvertragsangebote abgegeben.{% endif %}</div>
         {% else %}
         <table class="table table-striped table-hover">
             <thead>
@@ -70,6 +79,7 @@
                     <th>Vertragsangebot</th>
                     <th>Prüfung</th>
                     <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
@@ -117,6 +127,11 @@
                             <span class="label">Storniert</span>
                         {% else %}
                             <span class="label">{{ offer.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td style="white-space:nowrap">
+                        {% if offer.status == 'rejected' or offer.status == 'cancelled' or offer.status == 'completed' %}
+                            <a class="btn btn-mini btn-danger" href="{{ env.getInternalUrl("transfermarket", "tab=offers&offerstab=precontract&precontractstatus=" ~ precontract_status_filter ~ "&action=delete-precontract-offer&id=" ~ offer.id) }}" onclick="return confirm('Vorvertragsangebot wirklich löschen?');"><i class="icon-trash"></i> Löschen</a>
                         {% endif %}
                     </td>
                 </tr>
